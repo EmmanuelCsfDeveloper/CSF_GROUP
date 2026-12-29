@@ -51,6 +51,7 @@ import { openForm } from "../../ui/form.js";
 import { csvExport } from "../../ui/list.js";
 import { confirmBox } from "../../ui/modal.js";
 import { msIs, msOpt } from "../../ui/multi-select.js";
+import { activarPaginador, paginar } from "../../ui/paginacion.js";
 
 /* ================= VENTAS E INGRESOS ================= */
 async function viewIngresos(el) {
@@ -66,7 +67,6 @@ async function viewIngresos(el) {
       ven: "",
       sort: "fd",
       sel: [],
-      lim: 300,
     });
   st.sel = st.sel || [];
   const all = bySede(
@@ -304,12 +304,11 @@ async function viewIngresos(el) {
   if (!isDay) h += ingWeekCard(rows, anyF ? fT : tot);
   h += `<div class="toolbar"><div class="search">${ic("search")}<input data-q placeholder="${T("Buscar cliente, cédula, placa, ID de venta, vendedor…", "Search customer, ID, plate, sale ID, seller…")}" value="${esc(st.q)}"></div><select data-con><option value="">${T("Todo tipo de ingreso", "All income types")}</option>${msOpt(st.con)}${cons.map((c) => `<option ${st.con === c ? "selected" : ""} value="${esc(c)}">${esc(tr(c))}</option>`).join("")}</select><select data-pago><option value="">${T("Toda forma de pago", "All payments")}</option>${msOpt(st.pago)}${pagos.map((c) => `<option ${st.pago === c ? "selected" : ""} value="${esc(c)}">${esc(c)}</option>`).join("")}</select><select data-ven><option value="">${T("Todos los vendedores", "All sellers")}</option>${msOpt(st.ven)}${vens.map((c) => `<option ${norm(st.ven) === norm(c) ? "selected" : ""} value="${esc(c)}">${esc(c)}</option>`).join("")}</select><select data-sort><option value="fd" ${st.sort === "fd" ? "selected" : ""}>${T("Más recientes", "Newest")}</option><option value="fa" ${st.sort === "fa" ? "selected" : ""}>${T("Más antiguas", "Oldest")}</option><option value="td" ${st.sort === "td" ? "selected" : ""}>${T("Mayor valor", "Highest value")}</option><option value="cl" ${st.sort === "cl" ? "selected" : ""}>${T("Cliente", "Customer")}</option><option value="pl" ${st.sort === "pl" ? "selected" : ""}>${T("Placa", "Plate")}</option></select>${st.q || st.con || st.pago || st.ven ? `<button class="btn sm ghost" data-clr>${T("Quitar filtros", "Clear filters")}</button>` : ""}<div class="sp"></div><span class="small muted">${fmtN(rows.length)} ${T("registros", "records")} · <b>${money(sT)}</b></span></div>`;
   h += "<div data-bbar></div>";
+  const pg = paginar("ingresos", rows);
   if (!rows.length)
     h += `<div class="card empty"><h3>${T("Sin registros en este periodo", "No records in this period")}</h3></div>`;
   else {
-    const lim = st.lim || 300;
-    h += `<div class="tbl-wrap"><table class="tbl"><thead><tr>${sup ? `<th style="width:34px"><input type="checkbox" data-all style="width:17px;height:17px;accent-color:var(--red)" ${rows.slice(0, lim).every((r) => st.sel.includes(r.id)) ? "checked" : ""}></th>` : ""}<th>${T("Fecha", "Date")}</th><th>${T("ID venta", "Sale ID")}</th><th>${T("Cliente", "Customer")}</th><th>${T("Tipo de ingreso", "Income type")}</th>${SWv ? "" : `<th>${T("Moto", "Bike")}</th>`}<th class="num">${T("Cant.", "Qty")}</th><th>${T("Pago", "Payment")}</th><th>${T("Vendedor", "Seller")}</th>${S.sede === "ALL" ? `<th>${T("Sede", "Location")}</th>` : ""}<th class="num">${T("Sin IVA", "Pre-VAT")}</th><th class="num">${T("Total", "Total")}</th>${NETv ? `<th class="num">${T("Desc. Bold", "Bold fees")}</th><th class="num">${T("Disponible", "Available")}</th>` : ""}${SWv ? `<th class="num">US$</th>` : ""}</tr></thead><tbody>${rows
-      .slice(0, lim)
+    h += `<div class="tbl-wrap"><table class="tbl"><thead><tr>${sup ? `<th style="width:34px"><input type="checkbox" data-all style="width:17px;height:17px;accent-color:var(--red)" ${pg.filas.every((r) => st.sel.includes(r.id)) ? "checked" : ""}></th>` : ""}<th>${T("Fecha", "Date")}</th><th>${T("ID venta", "Sale ID")}</th><th>${T("Cliente", "Customer")}</th><th>${T("Tipo de ingreso", "Income type")}</th>${SWv ? "" : `<th>${T("Moto", "Bike")}</th>`}<th class="num">${T("Cant.", "Qty")}</th><th>${T("Pago", "Payment")}</th><th>${T("Vendedor", "Seller")}</th>${S.sede === "ALL" ? `<th>${T("Sede", "Location")}</th>` : ""}<th class="num">${T("Sin IVA", "Pre-VAT")}</th><th class="num">${T("Total", "Total")}</th>${NETv ? `<th class="num">${T("Desc. Bold", "Bold fees")}</th><th class="num">${T("Disponible", "Available")}</th>` : ""}${SWv ? `<th class="num">US$</th>` : ""}</tr></thead><tbody>${pg.filas
       .map((r) => {
         const d = r.data,
           sel = st.sel.includes(r.id);
@@ -324,10 +323,11 @@ async function viewIngresos(el) {
       })
       .join(
         "",
-      )}</tbody><tfoot><tr>${sup ? "<td></td>" : ""}<td colspan="${(S.sede === "ALL" ? 9 : 8) - (SWv ? 1 : 0)}">${T("Total", "Total")} (${fmtN(rows.length)})</td><td class="num">${money(sP)}</td><td class="num">${money(sT)}</td>${NETv ? `<td class="num">${money(rows.reduce((s, r) => s + ingBoldDesc(r.data), 0))}</td><td class="num"><b>${money(rows.reduce((s, r) => s + ingNeto(r.data), 0))}</b></td>` : ""}${SWv ? `<td class="num nw"><b>${usdTxt(rows.reduce((s, r) => s + ingUSD(r.data).usd, 0))}</b></td>` : ""}</tr></tfoot></table></div>${rows.length > lim ? `<div style="text-align:center;margin-top:10px"><button class="btn" data-more>${T("Mostrar más", "Show more")} (${rows.length - lim})</button></div>` : ""}`;
+      )}</tbody><tfoot><tr>${sup ? "<td></td>" : ""}<td colspan="${(S.sede === "ALL" ? 9 : 8) - (SWv ? 1 : 0)}">${T("Total", "Total")} (${fmtN(rows.length)})</td><td class="num">${money(sP)}</td><td class="num">${money(sT)}</td>${NETv ? `<td class="num">${money(rows.reduce((s, r) => s + ingBoldDesc(r.data), 0))}</td><td class="num"><b>${money(rows.reduce((s, r) => s + ingNeto(r.data), 0))}</b></td>` : ""}${SWv ? `<td class="num nw"><b>${usdTxt(rows.reduce((s, r) => s + ingUSD(r.data).usd, 0))}</b></td>` : ""}</tr></tfoot></table></div>${pg.html}`;
   }
   el.innerHTML = h;
   const rer = () => viewIngresos(el);
+  activarPaginador(el, "ingresos", rer);
   const drawBar = () => {
     const b = $("[data-bbar]", el);
     if (!b) return;
@@ -336,10 +336,7 @@ async function viewIngresos(el) {
         ? `<div class="card pad" style="position:sticky;top:0;z-index:5;margin-bottom:10px;background:var(--black);color:#fff;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-color:#000"><b>${st.sel.length} ${T("seleccionado(s)", "selected")}</b><span class="small" style="opacity:.8">${money(rows.filter((r) => st.sel.includes(r.id)).reduce((s, r) => s + tot(r.data), 0))}</span><div style="flex:1"></div><button class="btn sm pri" data-bulk>${ic("edit", 14)} ${T("Edición agrupada", "Bulk edit")}</button><button class="btn sm danger" data-bdel>${ic("trash", 14)} ${T("Eliminar seleccionados", "Delete selected")}</button><button class="btn sm ghost" data-csel style="color:#fff">${T("Quitar selección", "Clear")}</button></div>`
         : "";
     const a = $("[data-all]", el);
-    if (a)
-      a.checked = rows
-        .slice(0, st.lim || 300)
-        .every((r) => st.sel.includes(r.id));
+    if (a) a.checked = pg.filas.every((r) => st.sel.includes(r.id));
   };
   const markRow = (id, on) => {
     const tr = el.querySelector(`tr[data-id="${id}"]`);
@@ -353,7 +350,6 @@ async function viewIngresos(el) {
   const qi = $("[data-q]", el);
   qi.oninput = debounce(() => {
     st.q = qi.value;
-    st.lim = 300;
     rer().then(() => {
       const n = $("[data-q]", el);
       n.focus();
@@ -369,7 +365,7 @@ async function viewIngresos(el) {
       return drawBar();
     }
     if (t.matches("[data-all]")) {
-      const ids = rows.slice(0, st.lim || 300).map((r) => r.id);
+      const ids = pg.filas.map((r) => r.id);
       st.sel = t.checked
         ? [...new Set(st.sel.concat(ids))]
         : st.sel.filter((x) => !ids.includes(x));
@@ -385,7 +381,6 @@ async function viewIngresos(el) {
       if (t.matches(`[data-${k}]`)) {
         st[k] = t.value;
         st.sel = [];
-        st.lim = 300;
         return rer();
       }
   };
@@ -447,10 +442,6 @@ async function viewIngresos(el) {
     }
     if (e.target.closest("[data-wkall]")) return ingWeekModal(rows, tot, null);
     if (e.target.closest("[data-new]")) return openForm("ingresos", null);
-    if (e.target.closest("[data-more]")) {
-      st.lim = (st.lim || 300) + 500;
-      return rer();
-    }
     if (e.target.closest("[data-csel]")) {
       const old = st.sel;
       st.sel = [];

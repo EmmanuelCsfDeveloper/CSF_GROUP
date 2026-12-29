@@ -21,6 +21,7 @@ import {
 import { showDetail } from "./detail.js";
 import { openForm } from "./form.js";
 import { msIs, msOpt } from "./multi-select.js";
+import { activarPaginador, paginar } from "./paginacion.js";
 
 /* ================= GENERIC LIST ================= */
 /* Un registro con datos dañados no debe impedir ver el resto del listado */
@@ -226,7 +227,6 @@ function listView(mod, el, o = {}) {
         ),
       ]
     : [];
-  const limit = st.limit || 300;
   let h = "";
   if (M.tabs)
     h += `<div class="tabs">${M.tabs.map((t) => `<button data-tab="${t.k}" class="${t.k === st.tab ? "on" : ""}">${esc(L(t.l))} <span class="muted small">${all.filter((r) => t.fn(r.data, r)).length}</span></button>`).join("")}</div>`;
@@ -299,17 +299,17 @@ function listView(mod, el, o = {}) {
         return `<th data-sort="${c.k}" class="lvsort ${on ? "on" : ""} ${c.t === "money" || c.num ? "num" : ""}" title="${tip}" aria-sort="${on ? (st.dir > 0 ? "ascending" : "descending") : "none"}">${esc(L(c.l))}<span class="si">${on ? (st.dir > 0 ? "▲" : "▼") : "⇅"}</span></th>`;
       })
       .join("")}</tr></thead><tbody>`;
-    for (const r of rows.slice(0, limit))
+    const pg = paginar(mod, rows);
+    for (const r of pg.filas)
       h += `<tr data-id="${r.id}">${cols.map((c) => `<td class="${c.t === "money" || c.num ? "num" : ""} ${c.nw ? "nw" : ""}">${cellVal(c, r)}</td>`).join("")}</tr>`;
     h += "</tbody>";
     if (cols.some((c) => c.sum))
       h += `<tfoot><tr>${cols.map((c, i) => `<td class="${c.t === "money" || c.num ? "num" : ""}">${c.sum ? money(rows.reduce((s, r) => s + num(c.sv ? c.sv(r) : r.data[c.k]), 0)) : i === 0 ? T("Total", "Total") : ""}</td>`).join("")}</tr></tfoot>`;
-    h += "</table></div>";
-    if (rows.length > limit)
-      h += `<div style="text-align:center;margin-top:12px"><button class="btn" data-more>${T("Mostrar más", "Show more")} (${rows.length - limit})</button></div>`;
+    h += "</table></div>" + pg.html;
   }
   el.innerHTML = h;
   const rer = () => listView(mod, el, o);
+  activarPaginador(el, mod, rer);
   const qi = $("[data-q]", el);
   if (qi) {
     qi.oninput = debounce(() => {
@@ -336,7 +336,6 @@ function listView(mod, el, o = {}) {
         if (st.pm === "anio" && !st.year)
           st.year = (st.month || curYM()).slice(0, 4);
         if (st.pm === "multi" && !st.months && st.month) st.months = st.month;
-        st.limit = 0;
         rer();
         return;
       }
@@ -445,11 +444,6 @@ function listView(mod, el, o = {}) {
       csvExport(mod, cols, rows);
       return;
     }
-    if (e.target.closest("[data-more]")) {
-      st.limit = limit + 500;
-      rer();
-      return;
-    }
     const tr = e.target.closest("tr[data-id]");
     if (tr) {
       const r = (S.cache[mod] || o.rows || []).find(
@@ -469,17 +463,14 @@ function listView(mod, el, o = {}) {
     }
     if (e.target.matches("[data-pmonth]")) {
       st.month = e.target.value;
-      st.limit = 0;
       rer();
     }
     if (e.target.matches("[data-pyear]")) {
       st.year = e.target.value;
-      st.limit = 0;
       rer();
     }
     if (e.target.matches("[data-pmeses]")) {
       st.months = e.target.value;
-      st.limit = 0;
       rer();
     }
   };

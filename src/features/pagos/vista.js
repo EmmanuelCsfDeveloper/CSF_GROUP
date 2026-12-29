@@ -5,6 +5,7 @@ import { lvl } from "../../core/permissions.js";
 import { S } from "../../core/state.js";
 import {
   $,
+  $$,
   MES,
   MON,
   addD,
@@ -624,9 +625,10 @@ async function viewPagos(el) {
       return drawBar();
     }
     if (t.matches("[data-allg]")) {
-      const ids = items
-        .filter((x) => (x.d.grupoEmp || "General") === t.dataset.allg)
-        .map((x) => x.id);
+      /* Solo la página visible: no se marca como pagado algo que no se está viendo */
+      const ids = $$("tbody tr:not(.pag-off)", t.closest("table")).map(
+        (tr) => tr.dataset.iid,
+      );
       st.sel = t.checked
         ? [...new Set(st.sel.concat(ids))]
         : st.sel.filter((x) => !ids.includes(x));

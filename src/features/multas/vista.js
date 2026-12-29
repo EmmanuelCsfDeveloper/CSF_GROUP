@@ -32,6 +32,7 @@ import { showDetail } from "../../ui/detail.js";
 import { openForm } from "../../ui/form.js";
 import { csvExport } from "../../ui/list.js";
 import { MS_KEYS, msIs, msOpt } from "../../ui/multi-select.js";
+import { activarPaginador, paginar } from "../../ui/paginacion.js";
 
 async function viewMultas(el) {
   const all0 = bySede(await load("multas"));
@@ -312,9 +313,9 @@ async function viewMultas(el) {
         ).join("")}</tbody></table></div>`
       : `<div class="card empty"><h3>${T("Sin infracciones para mostrar", "Nothing to show")}</h3></div>`;
   } else {
+    const pg = paginar("multas", rows);
     h += rows.length
-      ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>${T("Fecha", "Date")}</th><th>${T("Placa", "Plate")}</th><th>${T("Infracción", "Violation")}</th><th>${T("Ciudad", "City")}</th><th>${T("Cliente", "Customer")}</th><th class="num">${T("Cobro", "Charge")}</th><th>${T("Gestión", "Status")}</th><th>${T("Proveedor", "Provider")}</th></tr></thead><tbody>${rows
-          .slice(0, st.lim || 300)
+      ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>${T("Fecha", "Date")}</th><th>${T("Placa", "Plate")}</th><th>${T("Infracción", "Violation")}</th><th>${T("Ciudad", "City")}</th><th>${T("Cliente", "Customer")}</th><th class="num">${T("Cobro", "Charge")}</th><th>${T("Gestión", "Status")}</th><th>${T("Proveedor", "Provider")}</th></tr></thead><tbody>${pg.filas
           .map((r) => {
             const d = r.data;
             const g = infGest(d);
@@ -322,11 +323,12 @@ async function viewMultas(el) {
           })
           .join(
             "",
-          )}</tbody><tfoot><tr><td colspan="5">${rows.length} ${T("infracciones", "violations")}</td><td class="num">${money(tot(rows))}</td><td colspan="2"></td></tr></tfoot></table></div>${rows.length > (st.lim || 300) ? `<div style="text-align:center;margin-top:8px"><button class="btn sm" data-more>${T("Ver más", "Load more")}</button></div>` : ""}`
+          )}</tbody><tfoot><tr><td colspan="5">${rows.length} ${T("infracciones", "violations")}</td><td class="num">${money(tot(rows))}</td><td colspan="2"></td></tr></tfoot></table></div>${pg.html}`
       : `<div class="card empty"><h3>${T("Sin infracciones en esta vista", "Nothing here")}</h3></div>`;
   }
   el.innerHTML = h + "</div>";
   const re = () => viewMultas(el);
+  activarPaginador(el, "multas", re);
   const qi = $("[data-q]", el);
   qi.oninput = debounce(() => {
     st.q = qi.value;
@@ -358,7 +360,6 @@ async function viewMultas(el) {
     const tb = q2("[data-tab]");
     if (tb) {
       st.tab = tb.dataset.tab;
-      st.lim = 0;
       return re();
     }
     if (q2("[data-hoy]")) {
@@ -395,10 +396,6 @@ async function viewMultas(el) {
         d1: "",
         d2: "",
       });
-      return re();
-    }
-    if (q2("[data-more]")) {
-      st.lim = (st.lim || 300) + 300;
       return re();
     }
     const gr = q2("tr[data-grp]");

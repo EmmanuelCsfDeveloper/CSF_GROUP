@@ -32,6 +32,7 @@ import { openForm } from "../../ui/form.js";
 import { csvExport } from "../../ui/list.js";
 import { closeDrawer } from "../../ui/modal.js";
 import { msIs, msOpt } from "../../ui/multi-select.js";
+import { activarPaginador, paginar } from "../../ui/paginacion.js";
 
 /* Vista de clientes */
 /* ===== Ingresos por cliente: una sola fuente (Ventas e ingresos) y cada ingreso asignado a UN solo cliente =====
@@ -186,7 +187,7 @@ async function viewClientes(el) {
     canI ? load("ingresos") : null,
     canI && lvl("contratos") >= 1 ? load("contratos").catch(() => null) : null,
   ]);
-  const st = S.params.cli || (S.params.cli = { q: "", tag: "", lim: 200 });
+  const st = S.params.cli || (S.params.cli = { q: "", tag: "" });
   st.ord = st.ord || (canI ? "ingD" : "az");
   st.per = st.per || "";
   st.con = st.con || "";
@@ -288,9 +289,9 @@ async function viewClientes(el) {
           : "▼";
     return `<th data-th="${k}" class="lvsort ${on ? "on" : ""} ${cls || ""}" title="${T("Ordenar", "Sort")}">${l}<span class="si">${on ? ar : "⇅"}</span></th>`;
   };
+  const pg = paginar("clientes", rows);
   h += rows.length
-    ? `<div class="tbl-wrap"><table class="tbl"><thead><tr>${TH("az", T("Cliente", "Customer"))}<th>${T("Documento", "ID")}</th><th>${T("Celular", "Phone")}</th><th>${T("Correo", "Email")}</th><th>${T("País", "Country")}</th><th>${T("Clasificación", "Tag")}</th>${IX ? TH("ing", T("Ingresos", "Revenue"), "num") + TH("n", T("Registros", "Records"), "num") + (SWc ? `<th class="num">${T("Disponible", "Available")}</th><th class="num">US$</th>` : "") + `<th>${T("Último ingreso", "Last revenue")}</th>` : ""}<th>${T("Cliente desde", "Since")}</th></tr></thead><tbody>${rows
-        .slice(0, st.lim)
+    ? `<div class="tbl-wrap"><table class="tbl"><thead><tr>${TH("az", T("Cliente", "Customer"))}<th>${T("Documento", "ID")}</th><th>${T("Celular", "Phone")}</th><th>${T("Correo", "Email")}</th><th>${T("País", "Country")}</th><th>${T("Clasificación", "Tag")}</th>${IX ? TH("ing", T("Ingresos", "Revenue"), "num") + TH("n", T("Registros", "Records"), "num") + (SWc ? `<th class="num">${T("Disponible", "Available")}</th><th class="num">US$</th>` : "") + `<th>${T("Último ingreso", "Last revenue")}</th>` : ""}<th>${T("Cliente desde", "Since")}</th></tr></thead><tbody>${pg.filas
         .map((c) => {
           const d = c.data,
             g = G(c);
@@ -298,15 +299,15 @@ async function viewClientes(el) {
         })
         .join(
           "",
-        )}</tbody>${IX ? `<tfoot><tr><td colspan="6">${T("Total de los clientes de esta vista", "Total for this view")} (${fmtN(rows.length)})</td><td class="num nw">${money(sumR)}</td><td class="num">${fmtN(rows.reduce((s, c) => s + G(c).n, 0))}</td>${SWc ? `<td class="num nw">${money(rows.reduce((s, c) => s + (G(c).net || 0), 0))}</td><td class="num nw">${usdTxt(rows.reduce((s, c) => s + (G(c).usd || 0), 0))}</td>` : ""}<td colspan="2"></td></tr></tfoot>` : ""}</table></div>${rows.length > st.lim ? `<div style="text-align:center;margin-top:10px"><button class="btn" data-more>${T("Mostrar más", "Show more")} (${rows.length - st.lim})</button></div>` : ""}`
+        )}</tbody>${IX ? `<tfoot><tr><td colspan="6">${T("Total de los clientes de esta vista", "Total for this view")} (${fmtN(rows.length)})</td><td class="num nw">${money(sumR)}</td><td class="num">${fmtN(rows.reduce((s, c) => s + G(c).n, 0))}</td>${SWc ? `<td class="num nw">${money(rows.reduce((s, c) => s + (G(c).net || 0), 0))}</td><td class="num nw">${usdTxt(rows.reduce((s, c) => s + (G(c).usd || 0), 0))}</td>` : ""}<td colspan="2"></td></tr></tfoot>` : ""}</table></div>${pg.html}`
     : `<div class="card empty">${T("Sin clientes con este filtro.", "No customers.")}</div>`;
   if (IX)
     h += `<div class="small muted" style="margin-top:10px">${SWc ? T(`Ingresos tomados solo de las ventas de ${CE} en Ventas e ingresos. “Disponible” es lo cobrado menos los descuentos de Bold. Cada venta se asigna a un solo cliente: por documento y, si no trae documento, por nombre.`, `Revenue from ${CE} sales only.`) : T("Ingresos tomados de Ventas e ingresos (incluye los pagos de contratos y las ventas de Compraventa, que ya generan su propio ingreso, sin duplicarse). Cada ingreso se asigna a un solo cliente: por documento y, si no trae documento, por nombre.", "Revenue from Sales & income, each record assigned to one customer only.")}${IX.sinN ? ` ${T("Hay", "There are")} <b>${fmtN(IX.sinN)}</b> ${T("ingresos", "records")} (${money(IX.sinT)}) ${T("sin un cliente asociado (sin nombre, nombre genérico como “Cliente”, o un nombre que no está en la base).", "with no matching customer (no name, a generic name, or not in the database).")}` : ""}</div>`;
   el.innerHTML = h;
+  activarPaginador(el, "clientes", () => viewClientes(el));
   const qi = $("[data-q]", el);
   qi.oninput = debounce(() => {
     st.q = qi.value;
-    st.lim = 200;
     viewClientes(el).then(() => {
       const n = $("[data-q]", el);
       n.focus();
@@ -325,7 +326,6 @@ async function viewClientes(el) {
     }
     if (t.matches("[data-cfil]")) {
       st.con = t.value;
-      st.lim = 200;
       viewClientes(el);
     }
     if (t.matches("[data-per]")) {
@@ -335,10 +335,6 @@ async function viewClientes(el) {
   };
   el.onclick = (e) => {
     if (e.target.closest("[data-new]")) return openForm("clientes", null);
-    if (e.target.closest("[data-more]")) {
-      st.lim += 400;
-      return viewClientes(el);
-    }
     const th = e.target.closest("[data-th]");
     if (th) {
       const k = th.dataset.th;

@@ -136,7 +136,6 @@ async function viewClientesEmp(el) {
         if (st.e === b.dataset.cemp) return;
         st.e = b.dataset.cemp;
         if (S.params.cli) {
-          S.params.cli.lim = 200;
           S.params.cli.con = "";
         }
         viewClientesEmp(el);

@@ -117,7 +117,6 @@ async function viewGastosEmp(el) {
         st.e = b.dataset.gemp;
         if (S.params.gastos) {
           S.params.gastos.status = "";
-          S.params.gastos.limit = 0;
         }
         viewGastosEmp(el);
       }),

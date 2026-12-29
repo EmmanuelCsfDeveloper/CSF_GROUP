@@ -1,6 +1,7 @@
 /* Modo local (npm run dev:local): la aplicación usa un Supabase en memoria con datos ficticios.
    Solo existe en el servidor de desarrollo; nunca entra en dist/ ni toca la base real. */
 import { createBackend } from "../tests/support/backend.js";
+import { agregarDatosMasivos } from "./demo-datos.js";
 
 const PATH = "/__supabase";
 const EMAIL = "demo@csf.local";
@@ -27,11 +28,12 @@ export function demoServer() {
       );
     },
     configureServer(server) {
-      const { handle } = createBackend({
+      const { db, handle } = createBackend({
         now: new Date().toISOString(),
         accepts: ({ email, password }) =>
           email === EMAIL && password === PASSWORD,
       });
+      agregarDatosMasivos(db);
       /* No hay tiempo real: se cierra la conexión y la aplicación sigue sin él. */
       server.httpServer?.on("upgrade", (req, socket) => {
         if (req.url.startsWith(PATH)) socket.destroy();

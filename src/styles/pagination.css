@@ -1,0 +1,50 @@
+/* Fuera de la aplicación (ventanas de impresión) no hay páginas: se ve todo. */
+.pag {
+  display: none;
+}
+:is(#app, .ov, .drawer) .pag:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  grid-column: 1 / -1;
+  padding: 10px 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pag select {
+  border: 1px solid var(--line);
+  border-radius: var(--rs);
+  padding: 5px 8px;
+  background: #fff;
+  color: var(--text);
+}
+.pag-n {
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+.pag nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.pag nav .btn {
+  min-width: 34px;
+}
+.pag nav .btn[aria-current] {
+  background: var(--black);
+  border-color: var(--black);
+  color: #fff;
+}
+@media screen {
+  :is(#app, .ov, .drawer) .pag-off {
+    display: none !important;
+  }
+}
+@media print {
+  .pag {
+    display: none !important;
+  }
+}
