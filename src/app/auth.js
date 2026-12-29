@@ -1,13 +1,7 @@
 import { startRealtime } from "./live-sync.js";
 import { traerPerezosas } from "./perezosas.js";
-import {
-  adelantarRuta,
-  buildNav,
-  fillMe,
-  fillSede,
-  render,
-  setLang,
-} from "./shell.js";
+import { buildNav } from "./menu.js";
+import { adelantarRuta, fillMe, fillSede, render, setLang } from "./shell.js";
 import { olvidarAdelantos, pedir } from "../core/consultas.js";
 import { loadCfg, loadMotos, loadStaff } from "../core/data.js";
 import { T } from "../core/i18n.js";

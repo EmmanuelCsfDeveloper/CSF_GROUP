@@ -101,6 +101,7 @@ import { installIngresosVentasUsd } from "../features/ingresos/ventas-usd.js";
 import { installUiEtiquetas } from "../ui/etiquetas.js";
 import { installAppErroresGlobales } from "./errores-globales.js";
 import { installUiPaginacion } from "../ui/paginacion.js";
+import { installAppMenu } from "./menu.js";
 
 const INSTALADORES = [
   installUiMultiSelect,
@@ -201,6 +202,7 @@ const INSTALADORES = [
   installAppErroresGlobales,
   installUiEtiquetas,
   installUiPaginacion,
+  installAppMenu,
 ];
 
 export function bootstrap() {

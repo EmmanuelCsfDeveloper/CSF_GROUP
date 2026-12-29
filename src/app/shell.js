@@ -1,4 +1,5 @@
 import { idiomaLogin } from "./login.js";
+import { buildNav, organizando } from "./menu.js";
 import { ROUTES } from "./routes.js";
 import { adelantarMods } from "../core/data.js";
 import { L, T } from "../core/i18n.js";
@@ -9,28 +10,6 @@ import { $, $$, errMsg, esc, sedeN } from "../core/utils.js";
 import { computeAlerts } from "../features/alertas/index.js";
 import { ROLES } from "../features/usuarios/index.js";
 import { closeDrawer } from "../ui/modal.js";
-
-const GROUPS = [
-  ["General", "General"],
-  ["Operación", "Operations"],
-  ["Inventarios", "Inventories"],
-  ["Administración", "Administration"],
-  ["Sistema", "System"],
-];
-
-function buildNav() {
-  let h = "";
-  GROUPS.forEach((gname, gi) => {
-    const items = Object.entries(ROUTES).filter(
-      ([k, r]) => r.g === gi && r.show(),
-    );
-    if (!items.length) return;
-    h += `<div class="grp">${L(gname)}</div>`;
-    for (const [k, r] of items)
-      h += `<a href="./#${k}" data-r="${k}">${ic(r.icon)}<span>${esc(L(r.t))}</span>${r.cnt ? '<span class="cnt hide">0</span>' : ""}</a>`;
-  });
-  $("#nav").innerHTML = h;
-}
 
 /* Además de sus módulos (mods), lo que cada pantalla consulta después. Se pide todo de una vez;
    no va en mods porque eso también decide qué cambios en vivo la vuelven a pintar. */
@@ -88,7 +67,8 @@ async function render() {
   $("#crumb").textContent = L(r.t);
   document.title = "CSF Grupo · " + L(r.t);
   $$("#nav a").forEach((a) => a.classList.toggle("on", a.dataset.r === key));
-  document.body.classList.remove("nav-open");
+  /* Un cambio en vivo no debe cerrar el menú a quien lo está organizando */
+  if (!organizando()) document.body.classList.remove("nav-open");
   let v = $("#view");
   /* Cada sección pinta en su propio contenedor: si una lenta termina después de cambiar de
      sección, escribe en el suyo (ya retirado) y no encima de la actual. */
@@ -152,13 +132,4 @@ function fillMe() {
     ROLE_N(m.role) + (m.loc !== "ALL" ? " · " + sedeN(m.loc) : "");
 }
 
-export {
-  GROUPS,
-  adelantarRuta,
-  buildNav,
-  render,
-  setLang,
-  fillSede,
-  ROLE_N,
-  fillMe,
-};
+export { adelantarRuta, render, setLang, fillSede, ROLE_N, fillMe };

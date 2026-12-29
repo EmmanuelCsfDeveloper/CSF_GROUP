@@ -103,6 +103,179 @@
   border-radius: 999px;
   padding: 1px 7px;
 }
+/* Organizar el menú (src/app/menu.js) */
+#navPie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 10px;
+}
+#navPie p {
+  flex: 1 0 100%;
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #a8a8a8;
+}
+#navPie button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 34px;
+  border: 1px solid #333;
+  border-radius: 7px;
+  background: none;
+  color: #d4d4d4;
+  font: 600 13px/1 var(--fb);
+  cursor: pointer;
+}
+#navPie [data-orden="ini"] {
+  justify-content: flex-start;
+  gap: 11px;
+  padding: 0 10px;
+  border-color: transparent;
+  color: #a8a8a8;
+}
+#navPie button:hover {
+  background: #151515;
+  color: #fff;
+}
+#navPie button.listo {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+#navPie button:disabled,
+#nav button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#side.organiza #navPie {
+  border-top: 1px solid #1f1f1f;
+  padding: 8px 10px 10px;
+}
+#navAviso {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#side.organiza .grp,
+#nav .mi {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: grab;
+  user-select: none;
+}
+#side.organiza .grp {
+  margin-top: 8px;
+  padding: 3px 4px;
+  border-radius: 7px;
+  background: #1b1b1b;
+  color: #d4d4d4;
+}
+#nav .mi {
+  padding: 2px 4px;
+  gap: 7px;
+  border-radius: 7px;
+  color: #d4d4d4;
+  font-weight: 500;
+  font-size: 14px;
+}
+#nav .mi:hover {
+  background: #151515;
+}
+#nav .mi > span,
+#side.organiza .grp > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#nav .mi > svg:not(.agarre) {
+  flex: 0 0 16px;
+  opacity: 0.75;
+}
+#nav .agarre {
+  flex: 0 0 26px;
+  height: 30px;
+  padding: 7px 5px;
+  margin-right: -10px;
+  color: #8d8d8d;
+  touch-action: none;
+}
+#nav .mi button,
+#nav .grp button {
+  flex: 0 0 24px;
+  height: 30px;
+  margin-left: -6px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: #b5b5b5;
+  cursor: pointer;
+}
+#nav .mi button:hover:enabled,
+#nav .grp button:hover:enabled {
+  background: #333;
+  color: #fff;
+}
+#side.organiza button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+#nav .vacio {
+  margin: 4px;
+  padding: 8px;
+  border: 1px dashed #444;
+  border-radius: 7px;
+  font-size: 12px;
+  color: #a8a8a8;
+}
+#nav .llevada {
+  opacity: 0.35;
+}
+#nav .movida {
+  animation: nav-movida 1.2s ease-out;
+}
+@keyframes nav-movida {
+  from {
+    background: var(--red2);
+  }
+}
+body.arrastra,
+body.arrastra * {
+  cursor: grabbing !important;
+}
+.nav-linea,
+.nav-ficha {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+}
+.nav-linea {
+  height: 3px;
+  border-radius: 3px;
+  background: var(--red);
+}
+.nav-ficha {
+  left: 0;
+  top: 0;
+  padding: 6px 12px;
+  border-radius: 7px;
+  background: #fff;
+  color: #161616;
+  font: 600 13px/1.2 var(--fb);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
 #side .me {
   border-top: 1px solid #1f1f1f;
   padding: 12px 16px;
