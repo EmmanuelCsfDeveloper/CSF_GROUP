@@ -16,7 +16,6 @@ import { viewInventario } from "../features/inventario/vista.js";
 import { viewMotos } from "../features/motos/vista.js";
 import { viewMultas } from "../features/multas/vista.js";
 import { viewPagos } from "../features/pagos/vista.js";
-import { viewTareas } from "../features/tareas/index.js";
 import { viewUsuarios } from "../features/usuarios/index.js";
 import { listView } from "../ui/list.js";
 
@@ -75,7 +74,7 @@ const ROUTES = {
     t: ["Tareas y calendario", "Tasks & calendar"],
     icon: "cal",
     g: 0,
-    fn: viewTareas,
+    fn: perezosa(() => import("../features/tareas/vista.js"), "viewTareas"),
     mods: ["tareas"],
     show: () => lvl("tareas") >= 1,
   },

@@ -91,6 +91,12 @@ export function createBackend({
       { placa: "AAA11A", ingresos: 900000, gastos: 119000 },
     ],
     ultimo_cambio: () => ({ rec: { at: now, module: "motos" }, mov: null }),
+    tarea_hecha: ({ p_id, p_fecha }) => {
+      const r = db.records.find((x) => x.id === p_id);
+      const { [p_fecha]: hecha, ...done } = r.data.done || {};
+      if (!hecha) done[p_fecha] = true;
+      return (r.data = { ...r.data, done });
+    },
     contrato_numero: () => "CSF-2001",
     actividad: () => [],
     compraventa_motos: () => [],
@@ -119,7 +125,7 @@ export function createBackend({
     if (path.startsWith("/rest/v1/rpc/")) {
       const name = path.split("/").pop();
       if (!rpc[name]) writes.push(["rpc", name, body]);
-      return json(rpc[name] ? rpc[name]() : null);
+      return json(rpc[name] ? rpc[name](body) : null);
     }
     const table = path.replace("/rest/v1/", "");
     db[table] ||= [];
