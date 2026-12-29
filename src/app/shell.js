@@ -1,9 +1,9 @@
+import { idiomaLogin } from "./login.js";
 import { ROUTES } from "./routes.js";
 import { L, T } from "../core/i18n.js";
 import { ic } from "../core/icons.js";
 import { myLoc } from "../core/permissions.js";
 import { S, SEDES } from "../core/state.js";
-import { LS } from "../core/storage.js";
 import { $, $$, errMsg, esc, sedeN } from "../core/utils.js";
 import { computeAlerts } from "../features/alertas/index.js";
 import { ROLES } from "../features/usuarios/index.js";
@@ -93,14 +93,7 @@ async function render() {
 }
 
 function setLang(l) {
-  S.lang = l;
-  LS.setItem("csf_lang", l);
-  document.documentElement.lang = l;
-  $$("[data-langsw]").forEach(
-    (w) =>
-      (w.innerHTML = `<button data-l="es" class="${l === "es" ? "on" : ""}">ES</button><button data-l="en" class="${l === "en" ? "on" : ""}">EN</button>`),
-  );
-  loginTexts();
+  idiomaLogin(l);
   if (S.me) {
     buildNav();
     fillSede();
@@ -108,23 +101,6 @@ function setLang(l) {
     closeDrawer();
     render();
   }
-}
-
-function loginTexts() {
-  $("#lgTag").innerHTML =
-    `${T("Todo el grupo en un solo lugar.", "The whole group in one place.")}<small>${T("Motos, reservas, taller, inventarios, gastos y alertas en tiempo real para Medellín y Bogotá.", "Bikes, bookings, shop, inventory, expenses and real-time alerts for Medellín and Bogotá.")}</small>`;
-  $("#lgH").textContent = T("Ingresar", "Sign in");
-  $("#lgP").textContent = T(
-    "Usa tu correo empresarial y tu contraseña.",
-    "Use your company email and password.",
-  );
-  $("#lgEL").textContent = T("Correo empresarial", "Company email");
-  $("#lgPL").textContent = T("Contraseña", "Password");
-  $("#lgB").textContent = T("Ingresar", "Sign in");
-  $("#lgHelp").textContent = T(
-    "¿Olvidaste tu contraseña? Pídele al super administrador que te asigne una nueva.",
-    "Forgot your password? Ask the super admin to set a new one.",
-  );
 }
 
 function fillSede() {
@@ -154,13 +130,4 @@ function fillMe() {
     ROLE_N(m.role) + (m.loc !== "ALL" ? " · " + sedeN(m.loc) : "");
 }
 
-export {
-  GROUPS,
-  buildNav,
-  render,
-  setLang,
-  loginTexts,
-  fillSede,
-  ROLE_N,
-  fillMe,
-};
+export { GROUPS, buildNav, render, setLang, fillSede, ROLE_N, fillMe };

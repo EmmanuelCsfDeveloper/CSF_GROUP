@@ -25,6 +25,7 @@
   overflow: hidden;
 }
 #side .brand img {
+  width: auto;
   height: 30px;
 }
 #side .brand span {

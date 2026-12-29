@@ -58,7 +58,7 @@ function cardModal(title, htmlFn, fname) {
         1,
       );
     w.document.write(
-      `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(fname)}</title><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet"><style>${css}body{background:#fff;padding:20px;height:auto}.rcpt{margin:0 auto}@media print{body{padding:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>${node.outerHTML}<script>setTimeout(()=>{window.print()},600)<\/script></body></html>`,
+      `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(fname)}</title><style>${css}body{background:#fff;padding:20px;height:auto}.rcpt{margin:0 auto}@media print{body{padding:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>${node.outerHTML}<script>setTimeout(()=>{window.print()},600)<\/script></body></html>`,
     );
     w.document.close();
   };

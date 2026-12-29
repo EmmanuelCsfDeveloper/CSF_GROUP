@@ -1,4 +1,5 @@
 /* El orden define la cascada: no reordenar. */
+@import "./fonts.css";
 @import "./base.css";
 @import "./login.css";
 @import "./shell.css";

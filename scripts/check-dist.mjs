@@ -13,6 +13,12 @@ const version = readFileSync("src/app/version.js", "utf8").match(
 for (const [, url] of html.matchAll(/(?:src|href)="(\/[^"]+)"/g))
   if (!existsSync(join(DIST, url)))
     errors.push(`index.html apunta a ${url}, que no existe`);
+/* src/main.js la carga por su cuenta, así que no aparece en index.html. */
+const vendor = readFileSync("src/main.js", "utf8").match(
+  /"(\/vendor\/[^"]+)"/,
+)?.[1];
+if (!vendor || !existsSync(join(DIST, vendor)))
+  errors.push(`src/main.js carga ${vendor}, que no existe`);
 const manifest = JSON.parse(
   readFileSync(join(DIST, "manifest.webmanifest"), "utf8"),
 );

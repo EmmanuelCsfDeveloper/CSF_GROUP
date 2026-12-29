@@ -7,6 +7,10 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#000000" />
+    <meta
+      name="description"
+      content="Sistema de gestión de CSF Grupo: motos, reservas, taller, inventarios, gastos y alertas en tiempo real para Medellín y Bogotá."
+    />
     <title>CSF Grupo · Sistema de gestión</title>
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
@@ -17,26 +21,31 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700&family=Barlow:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
     <link rel="stylesheet" href="/src/styles/index.css" />
-    <script defer src="/vendor/supabase-js-2.45.4.js"></script>
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
-    <div id="login" class="hide">
+    <div id="login">
+      <script>
+        /* Con sesión guardada se entra directo: que el ingreso no alcance a verse. */
+        try {
+          if (localStorage.getItem("csf-grupo-auth"))
+            document.getElementById("login").classList.add("hide");
+        } catch (e) {}
+      </script>
       <div class="art">
-        <img src="/src/assets/logo.png" alt="CSF" />
-        <div class="tag" id="lgTag"></div>
+        <img src="/src/assets/logo.webp" alt="CSF" width="360" height="176" />
+        <div class="tag" id="lgTag">
+          Todo el grupo en un solo lugar.<small
+            >Motos, reservas, taller, inventarios, gastos y alertas en tiempo
+            real para Medellín y Bogotá.</small
+          >
+        </div>
         <div class="small" style="opacity: 0.7">
           CSF Rentals · CSF Compraventa · Revcore
         </div>
       </div>
-      <div class="pane">
+      <div class="pane" role="main">
         <form id="lgForm" autocomplete="on">
           <div
             style="
@@ -45,16 +54,19 @@
               margin-bottom: 28px;
             "
           >
-            <div class="lang-sw" data-langsw></div>
+            <div class="lang-sw" data-langsw>
+              <button type="button" data-l="es" class="on">ES</button
+              ><button type="button" data-l="en">EN</button>
+            </div>
           </div>
-          <h1 id="lgH"></h1>
-          <p class="sub" id="lgP"></p>
+          <h1 id="lgH">Ingresar</h1>
+          <p class="sub" id="lgP">Usa tu correo empresarial y tu contraseña.</p>
           <div class="f" style="margin-bottom: 12px">
-            <label id="lgEL"></label
+            <label id="lgEL" for="lgE">Correo empresarial</label
             ><input id="lgE" type="email" autocomplete="username" required />
           </div>
           <div class="f" style="margin-bottom: 18px">
-            <label id="lgPL"></label
+            <label id="lgPL" for="lgPw">Contraseña</label
             ><input
               id="lgPw"
               type="password"
@@ -62,22 +74,26 @@
               required
             />
           </div>
-          <div id="lgErr" class="notice red hide"></div>
-          <button
-            class="btn pri"
-            style="width: 100%; padding: 11px"
-            id="lgB"
-          ></button>
-          <p class="small muted" id="lgHelp" style="margin-top: 16px"></p>
+          <div id="lgErr" class="notice red hide" role="alert"></div>
+          <button class="btn pri" style="width: 100%; padding: 11px" id="lgB">
+            Ingresar
+          </button>
+          <p class="small muted" id="lgHelp" style="margin-top: 16px">
+            ¿Olvidaste tu contraseña? Pídele al super administrador que te
+            asigne una nueva.
+          </p>
         </form>
       </div>
     </div>
     <div id="app" class="hide">
       <aside id="side">
         <div class="brand">
-          <img src="/src/assets/logo.png" alt="CSF" /><span
-            >Grupo<br />empresarial</span
-          >
+          <img
+            src="/src/assets/logo.webp"
+            alt="CSF"
+            width="360"
+            height="176"
+          /><span>Grupo<br />empresarial</span>
         </div>
         <nav id="nav"></nav>
         <div class="me">
@@ -86,7 +102,7 @@
             <div class="nm" id="meNm"></div>
             <div class="rl" id="meRl"></div>
           </div>
-          <button id="logout" title="Salir">
+          <button id="logout" title="Salir" aria-label="Salir">
             <svg
               width="18"
               height="18"
@@ -119,7 +135,7 @@
           </button>
           <div class="crumb" id="crumb"></div>
           <div class="sp"></div>
-          <select class="sede hide" id="sedeSel"></select>
+          <select class="sede hide" id="sedeSel" aria-label="Sede"></select>
           <div class="lang-sw" data-langsw></div>
           <button class="bell" id="bell" aria-label="Alertas">
             <svg
@@ -164,6 +180,10 @@
         };
         var avisar = function () {
           id("arranque").hidden = inicio();
+        };
+        /* Hasta que src/main.js tome el control, Enter no debe recargar la página. */
+        id("lgForm").onsubmit = function (e) {
+          e.preventDefault();
         };
         id("arranqueB").onclick = function () {
           location.reload();

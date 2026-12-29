@@ -7,7 +7,7 @@ export function documentCss() {
       try {
         return [...sheet.cssRules].map((r) => r.cssText).join("\n");
       } catch {
-        return ""; /* hojas de otro origen (Google Fonts): el navegador no permite leerlas */
+        return ""; /* hojas de otro origen: el navegador no permite leerlas */
       }
     })
     .join("\n");
