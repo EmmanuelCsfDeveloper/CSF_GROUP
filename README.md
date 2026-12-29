@@ -8,6 +8,7 @@ Requiere Node 22.12 o superior.
 
 ```bash
 npm ci
+npm run dev:local  # desarrollo con datos ficticios: demo@csf.local / demo1234
 npm run dev        # desarrollo (se conecta al Supabase real)
 npm run verify     # formato, lint, arquitectura, unitarias, build y revisión de dist/
 npm run test:e2e   # pruebas en navegador sobre dist/, con Supabase simulado

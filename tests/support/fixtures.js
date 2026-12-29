@@ -10,8 +10,9 @@ export const USER = {
 };
 
 const PLATES = ["AAA11A", "BBB22B", "CCC33C", "DDD44D"];
+let base = NOW;
 const day = (n) =>
-  new Date(Date.UTC(2026, 5, 17 + n)).toISOString().slice(0, 10);
+  new Date(Date.parse(base) + n * 864e5).toISOString().slice(0, 10);
 const at = (list, i) => list[i % list.length];
 const person = (i) => ({
   cliente: `Cliente Prueba ${i + 1}`,
@@ -338,7 +339,8 @@ const BUILD = {
   }),
 };
 
-export function createDatabase() {
+export function createDatabase(now = NOW) {
+  base = now;
   const records = Object.entries(BUILD).flatMap(([module, build]) =>
     [0, 1, 2, 3].map((i) => ({
       id: `${module}-${i + 1}`,

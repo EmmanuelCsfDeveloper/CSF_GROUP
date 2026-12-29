@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
+import { demoServer } from "./scripts/demo-server.js";
 
 /* Los clientes ya abiertos consultan index.html y buscan exactamente este texto para avisar
    que hay una versión nueva (src/app/version.js). El formato, con comillas simples y sin
@@ -22,8 +23,8 @@ function versionMarker() {
   };
 }
 
-export default defineConfig({
-  plugins: [versionMarker()],
+export default defineConfig(({ mode }) => ({
+  plugins: [versionMarker(), mode === "demo" && demoServer()],
   build: {
     target: ["es2020", "chrome87", "edge88", "firefox78", "safari14"],
     sourcemap: false,
@@ -34,4 +35,4 @@ export default defineConfig({
     setupFiles: ["tests/unit/setup.js"],
     env: { TZ: "America/Bogota" },
   },
-});
+}));

@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:local": "vite --mode demo --port 5174 --strictPort --open",
     "build": "vite build",
     "preview": "vite preview",
     "format": "prettier --write .",
