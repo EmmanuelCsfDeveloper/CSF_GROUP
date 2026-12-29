@@ -357,11 +357,12 @@ export function createDatabase(now = NOW) {
   const products = [1, 2, 3].map((n) => ({
     id: `P${n}`,
     data: {
-      name: `Producto ${n}`,
+      desc: `Producto ${n}`,
+      code: `SKU-${n}`,
+      kind: at(["mobiliario", "interno", "venta", "mixto"], n),
       cat: at(["Repuestos", "Accesorios"], n),
-      sku: `SKU-${n}`,
       price: 50000 * n,
-      min: 2,
+      min: { MED: 2, BOG: 2 },
       base: { MED: 5 * n, BOG: n },
     },
   }));

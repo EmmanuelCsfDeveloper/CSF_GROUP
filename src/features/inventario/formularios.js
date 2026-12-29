@@ -7,6 +7,7 @@ import {
   $,
   errMsg,
   esc,
+  fmtN,
   mIn,
   money,
   moneyFmt,
@@ -17,7 +18,7 @@ import {
   unaVez,
 } from "../../core/utils.js";
 import { invProd, invStock } from "./datos.js";
-import { KIND } from "./vista.js";
+import { KIND, lugar, minimo, seConsume, seVende } from "./filtros.js";
 import { CB_SRC } from "../../ui/combo.js";
 import { confirmBox, modal } from "../../ui/modal.js";
 
@@ -33,8 +34,8 @@ function invMoveForm(type, prod, done) {
   const opts = S.inv.prods.filter(
     (p) =>
       !p.archived &&
-      (type !== "consumo" || ["interno", "mixto"].includes(p.kind)) &&
-      (type !== "venta" || ["venta", "mixto"].includes(p.kind)),
+      (type !== "consumo" || seConsume(p)) &&
+      (type !== "venta" || seVende(p)),
   );
   if (!opts.length)
     return toast(
@@ -63,21 +64,28 @@ function invMoveForm(type, prod, done) {
   const h = `<form class="form"><div class="f w4"><label>${T("Artículo (escribe nombre, código, marca o moto)", "Item (type name, code, brand or bike)")} <span class="req">*</span></label><div class="cb" data-src="invMv" data-cbk="p"><input class="cb-in" autocomplete="off" placeholder="${esc(T("Escribe para buscar el artículo…", "Type to search the item…"))}" value="${p0 ? esc(p0.desc + (p0.code ? " · " + p0.code : "")) : ""}"><input type="hidden" data-p data-c="p" value="${p0 ? p0.id : ""}"></div></div>
   <div class="f w2"><label>${type === "traslado" ? T("Desde", "From") : T("Sede", "Location")}</label><select data-l>${locs.map((l) => `<option value="${l}" ${S.sede === l ? "selected" : ""}>${sedeN(l)}</option>`).join("")}</select></div>
   ${type === "traslado" ? `<div class="f w2"><label>${T("Hacia", "To")}</label><select data-to>${["BOG", "MED"].map((l) => `<option value="${l}">${sedeN(l)}</option>`).join("")}</select></div>` : ""}
-  <div class="f w2"><label>${T("Cantidad", "Quantity")} <span class="req">*</span></label><input data-q inputmode="numeric" value="1"><div class="hint">${type === "ajuste" ? T("Usa negativo para restar", "Use negative to subtract") : ""}</div></div>
+  <div class="f w2"><label>${T("Cantidad", "Quantity")} <span class="req">*</span></label><input data-q inputmode="${type === "ajuste" ? "text" : "decimal"}" value="1"><div class="hint">${type === "ajuste" ? T("Usa negativo para restar", "Use negative to subtract") : ""}</div></div>
   ${type === "consumo" ? `<div class="f w2"><label>${T("Placa", "Plate")} ${isSuper() ? `<span class="muted small">(${T("opcional", "optional")})</span>` : '<span class="req">*</span>'}</label><input data-plate list="dlpl" style="text-transform:uppercase" placeholder="${isSuper() ? T("Registrada, externa o vacía", "Registered, external or empty") : T("Placa de una moto registrada", "Registered bike plate")}"><datalist id="dlpl">${S.motos.map((m) => `<option value="${m.placa}">${esc(m.marca + " " + m.modelo)}</option>`).join("")}</datalist></div>` : ""}
   ${type === "venta" ? `<div class="f w2"><label>${T("Descuento %", "Discount %")}</label><input data-disc inputmode="decimal" value="0"><div class="hint" data-dh></div></div><div class="f w3"><label>${T("Cliente", "Customer")}</label><input data-cli></div><div class="f w1"><label>${T("IVA % incluido", "VAT % incl.")}</label><input data-ivav inputmode="decimal" placeholder="0"></div><div class="f w2"><label class="chk" style="margin-top:22px"><input type="checkbox" data-obs> ${T("Es un obsequio (valor $0 para el cliente)", "It is a gift (no charge)")}</label></div>` : ""}
   ${type === "entrada" ? `<div class="f w2"><label>${T("Proveedor / factura", "Supplier / invoice")}</label><input data-sup></div>` : ""}
   ${type === "ajuste" ? `<div class="f w4"><label>${T("Motivo (obligatorio)", "Reason (required)")}</label><input data-reason></div>` : ""}
-  <div class="f w6"><label>${T("Nota", "Note")}</label><input data-note></div><div class="f w6 small muted" data-info></div></form>`;
+  <div class="f w6"><label>${T("Nota", "Note")}</label><input data-note></div><div class="f w6 iv-info" role="status" data-info></div></form>`;
   const m = modal(TT[type], h, {
     foot: `<button class="btn" data-x>${T("Cancelar", "Cancel")}</button><button class="btn pri" data-ok>${T("Registrar", "Record")}</button>`,
   });
   const info = () => {
     const p = invProd($("[data-p]", m).value),
       l = $("[data-l]", m).value;
-    if (!p) return;
-    $("[data-info]", m).innerHTML =
-      `${T("Disponible en", "Available at")} ${sedeN(l)}: <b>${invStock(p, l)}</b>${p.price ? ` · ${T("Precio", "Price")} ${money(p.price)} · ${T("Desc. máx", "Max disc.")} ${p.maxDisc || 0}%` : ""}`;
+    const box = $("[data-info]", m);
+    if (!p) return void (box.innerHTML = "");
+    /* Cómo queda la existencia si se registra, para ver el error antes de guardar */
+    const n = num($("[data-q]", m).value);
+    const hacia = type === "traslado" ? $("[data-to]", m).value : "";
+    const queda = (s, d) => {
+      const q = invStock(p, s);
+      return `<div>${sedeN(s)}: <b>${fmtN(q)}</b> → <b class="${q + d < 0 ? "r" : ""}">${fmtN(q + d)}</b>${q + d < 0 ? ` <span class="r">${T("no alcanza la existencia", "not enough stock")}</span>` : ""}</div>`;
+    };
+    box.innerHTML = `${queda(l, ["entrada", "ajuste"].includes(type) ? n : -n)}${hacia && hacia !== l ? queda(hacia, n) : ""}${hacia === l ? `<div class="r">${T("Elige dos sedes distintas", "Pick two different locations")}</div>` : ""}${type === "venta" && num(p.price) ? `<div>${T("Precio", "Price")} <b>${money(p.price)}</b> · ${T("Desc. máx", "Max disc.")} ${esc(p.maxDisc || 0)}%</div>` : ""}`;
     const dh = $("[data-dh]", m);
     if (dh) {
       const ob = $("[data-obs]", m);
@@ -103,6 +111,14 @@ function invMoveForm(type, prod, done) {
             );
     }
   };
+  /* Un traslado siempre es entre las dos sedes: al cambiar el origen se acomoda el destino */
+  if (type === "traslado") {
+    const de = $("[data-l]", m);
+    const a = $("[data-to]", m);
+    const otra = () => (a.value = de.value === "MED" ? "BOG" : "MED");
+    otra();
+    de.addEventListener("change", otra);
+  }
   m.addEventListener("input", info);
   m.addEventListener("change", info);
   info();
@@ -204,8 +220,39 @@ function invProductForm(p, done) {
     app: [],
   };
   const cost = S.inv.cost[p.id];
-  const h = `<form class="form"><div class="f w4"><label>${T("Descripción", "Description")} *</label><input data-k="desc" value="${esc(p.desc)}"></div><div class="f w2"><label>${T("Código", "Code")}</label><input data-k="code" value="${esc(p.code)}"></div>
-  <div class="f"><label>${T("Tipo", "Type")}</label><select data-k="kind">${Object.entries(
+  /* Sugiere lo ya usado, para no crear la misma categoría escrita de dos formas */
+  const campo = (k, l, v, { c = "w2", extra = "", lista } = {}) => {
+    const usados =
+      lista && [...new Set(S.inv.prods.flatMap(lista).filter(Boolean))].sort();
+    return `<div class="f ${c}"><label for="iv-${k}">${l}</label><input id="iv-${k}" data-k="${k}" ${usados ? `list="ivl-${k}"` : ""} ${extra} value="${esc(v)}">${usados ? `<datalist id="ivl-${k}">${usados.map((u) => `<option value="${esc(u)}">`).join("")}</datalist>` : ""}</div>`;
+  };
+  const sede = (l) =>
+    campo(
+      "ub" + l,
+      `${T("Ubicación en", "Location in")} ${sedeN(l)}`,
+      lugar(p, l),
+      {
+        c: isNew ? "w2" : "w3",
+        lista: (x) => Object.values(x.ubicacion || {}),
+      },
+    ) +
+    campo(
+      "min" + l,
+      `${T("Mínimo en", "Minimum in")} ${sedeN(l)}`,
+      minimo(p, l),
+      { c: isNew ? "w2" : "w3", extra: 'inputmode="decimal"' },
+    ) +
+    (isNew
+      ? campo(
+          "base" + l,
+          `${T("Cantidad inicial en", "Opening qty in")} ${sedeN(l)}`,
+          0,
+          { extra: 'inputmode="decimal"' },
+        )
+      : "");
+  const h = `<form class="form"><div class="fsec">${T("Artículo", "Item")}</div>
+  ${campo("desc", `${T("Descripción", "Description")} <span class="req">*</span>`, p.desc, { c: "w4" })}${campo("code", T("Código", "Code"), p.code)}
+  <div class="f w2"><label for="iv-kind">${T("Tipo", "Type")}</label><select id="iv-kind" data-k="kind">${Object.entries(
     KIND(),
   )
     .map(
@@ -214,15 +261,15 @@ function invProductForm(p, done) {
     )
     .join(
       "",
-    )}</select></div><div class="f"><label>${T("Categoría", "Category")}</label><input data-k="cat" value="${esc(p.cat)}"></div><div class="f"><label>${T("Subcategoría", "Subcategory")}</label><input data-k="subcat" value="${esc(p.subcat)}"></div>
-  <div class="f"><label>${T("Marca", "Brand")}</label><input data-k="brand" value="${esc(p.brand)}"></div><div class="f"><label>${T("Unidad", "Unit")}</label><input data-k="unit" value="${esc(p.unit)}"></div><div class="f"><label>${T("Piezas por unidad", "Pieces per unit")}</label><input data-k="pcs" value="${esc(p.pcs)}"></div>
-  <div class="f w6"><label>${T("Aplicación (vehículos, separados por coma)", "Fitment (comma separated)")}</label><input data-k="app" value="${esc((p.app || []).join(", "))}"></div>
-  <div class="f"><label>${T("Precio de venta", "Sale price")}</label><input data-k="price" data-money value="${p.price ? mIn(p.price) : ""}"></div><div class="f"><label>${T("Descuento máx. %", "Max discount %")}</label><input data-k="maxDisc" value="${esc(p.maxDisc ?? 0)}"></div>
-  ${can("viewCost") ? `<div class="f"><label>${T("Precio de compra", "Purchase cost")} 🔒</label><input data-cost data-money value="${cost != null ? mIn(cost) : ""}"></div>` : ""}
-  <div class="f"><label>${T("Mínimo Medellín", "Min Medellín")}</label><input data-k="minMED" value="${num((p.min || {}).MED)}"></div><div class="f"><label>${T("Mínimo Bogotá", "Min Bogotá")}</label><input data-k="minBOG" value="${num((p.min || {}).BOG)}"></div>
-  ${isNew ? `<div class="f"><label>${T("Cantidad inicial Medellín", "Opening qty Medellín")}</label><input data-k="baseMED" value="0"></div><div class="f"><label>${T("Cantidad inicial Bogotá", "Opening qty Bogotá")}</label><input data-k="baseBOG" value="0"></div>` : ""}
-  <div class="f"><label>${T("Ubicación en Medellín", "Location in Medellín")}</label><input data-k="ubMED" list="ublist" value="${esc((p.ubicacion || {}).MED || "")}"></div><div class="f"><label>${T("Ubicación en Bogotá", "Location in Bogotá")}</label><input data-k="ubBOG" list="ublist" value="${esc((p.ubicacion || {}).BOG || "")}"><datalist id="ublist">${[...new Set(S.inv.prods.flatMap((x) => Object.values(x.ubicacion || {})).filter(Boolean))].map((u) => `<option value="${esc(u)}">`).join("")}</datalist></div><div class="f"><label>${T("Estado", "Condition")}</label><select data-k="condicion"><option value="Nuevo" ${p.condicion !== "Usado" ? "selected" : ""}>${T("Nuevo", "New")}</option><option value="Usado" ${p.condicion === "Usado" ? "selected" : ""}>${T("Usado", "Used")}</option></select></div>
-  <div class="f w6"><label>${T("Notas", "Notes")}</label><input data-k="notes" value="${esc(p.notes)}"></div></form>`;
+    )}</select><div class="hint">${T("Define si se puede vender, usar en el taller o ambas", "Sets whether it can be sold, used in the shop, or both")}</div></div>${campo("cat", T("Categoría", "Category"), p.cat, { lista: (x) => x.cat })}${campo("subcat", T("Subcategoría", "Subcategory"), p.subcat, { lista: (x) => x.subcat })}
+  ${campo("brand", T("Marca", "Brand"), p.brand, { lista: (x) => x.brand })}${campo("unit", T("Unidad", "Unit"), p.unit, { lista: (x) => x.unit })}${campo("pcs", T("Piezas por unidad", "Pieces per unit"), p.pcs, { extra: 'inputmode="decimal"' })}
+  ${campo("app", T("Aplicación (vehículos, separados por coma)", "Fitment (comma separated)"), (p.app || []).join(", "), { c: "w4" })}<div class="f w2"><label for="iv-condicion">${T("Estado", "Condition")}</label><select id="iv-condicion" data-k="condicion"><option value="Nuevo" ${p.condicion !== "Usado" ? "selected" : ""}>${T("Nuevo", "New")}</option><option value="Usado" ${p.condicion === "Usado" ? "selected" : ""}>${T("Usado", "Used")}</option></select></div>
+  <div class="fsec">${T("Precios", "Prices")}</div>
+  ${campo("price", T("Precio de venta", "Sale price"), p.price ? mIn(p.price) : "", { extra: "data-money" })}${campo("maxDisc", T("Descuento máx. %", "Max discount %"), p.maxDisc ?? 0, { extra: 'inputmode="decimal"' })}
+  ${can("viewCost") ? `<div class="f w2"><label for="iv-cost">${T("Precio de compra", "Purchase cost")} 🔒</label><input id="iv-cost" data-cost data-money value="${cost != null ? mIn(cost) : ""}"></div>` : ""}
+  <div class="fsec">${T("Existencias por sede", "Stock by location")}</div>
+  ${sede("MED")}${sede("BOG")}<div class="f w6 hint">${T("Al llegar al mínimo, el artículo aparece como “Bajo el mínimo”. Con 0 no se avisa.", "At the minimum, the item shows as “Below minimum”. 0 means no warning.")}</div>
+  <div class="fsec">${T("Notas", "Notes")}</div>${campo("notes", T("Notas", "Notes"), p.notes, { c: "w6" })}</form>`;
   const m = modal(
     isNew ? T("Nuevo artículo", "New item") : T("Editar artículo", "Edit item"),
     h,

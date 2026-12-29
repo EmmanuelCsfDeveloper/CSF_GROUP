@@ -15,6 +15,21 @@ const PROVEEDORES =
   "Repuestos Demo,Taller Demo,Estación Demo,Seguros Demo,Llantas Demo,Papelería Demo".split(
     ",",
   );
+const ARTICULOS = [
+  ["Frenos", "interno", "Pastillas delanteras", "Brembo"],
+  ["Lubricantes", "mixto", "Aceite 10W-40", "Motul"],
+  ["Accesorios", "venta", "Guantes de cuero", "Alpinestars"],
+  ["Transmisión", "interno", "Kit de arrastre", "DID"],
+  ["Herramientas", "mobiliario", "Juego de llaves", "Stanley"],
+  ["Cascos", "venta", "Casco integral", "LS2"],
+  ["Eléctrico", "mixto", "Batería", "Yuasa"],
+];
+const MOTOS_DEMO = [
+  "Honda XR 190",
+  "Yamaha MT 03",
+  "Suzuki V-Strom",
+  "KTM 390",
+];
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
 const de = (lista, i) => lista[i % lista.length];
@@ -127,9 +142,56 @@ export function agregarDatosMasivos(db) {
   db.records.push(...nuevos);
   for (let n = db.products.length + 1; n <= POR_SECCION; n++) {
     const p = structuredClone(de(db.products, n));
+    const [cat, kind, desc, brand] = de(ARTICULOS, n);
     p.id = `P${n}`;
-    Object.assign(p.data, { name: `Producto ${n}`, sku: `SKU-${n}` });
+    Object.assign(p.data, {
+      desc: `${desc} ${n}`,
+      code: `SKU-${n}`,
+      cat,
+      kind,
+      brand,
+      price: ["venta", "mixto"].includes(kind) && n % 13 ? 15000 + n * 500 : 0,
+      maxDisc: n % 3 ? 0 : 10,
+      condicion: n % 17 ? "Nuevo" : "Usado",
+      app: kind === "mobiliario" ? [] : MOTOS_DEMO.slice(n % 4),
+      base: { MED: (n * 7) % 23, BOG: n % 5 ? (n * 3) % 11 : 0 },
+      min: kind === "mobiliario" ? {} : { MED: 3, BOG: n % 5 ? 2 : 0 },
+      ubicacion: {
+        MED: `Estante ${String.fromCharCode(65 + (n % 6))}${n % 4}`,
+        ...(n % 5 ? { BOG: `Bodega ${n % 3}` } : {}),
+      },
+    });
     db.products.push(p);
-    db.costs.push({ product_id: p.id, cost: 20000 });
+    if (n % 11) db.costs.push({ product_id: p.id, cost: 8000 + n * 200 });
+  }
+  const tipos = [
+    "consumo",
+    "venta",
+    "entrada",
+    "consumo",
+    "traslado",
+    "ajuste",
+  ];
+  for (let i = 0; i < 120; i++) {
+    const type = de(tipos, i);
+    db.movements.push({
+      id: `mov-demo-${i}`,
+      type,
+      product_id: `P${4 + ((i * 11) % 90)}`,
+      loc: i % 2 ? "BOG" : "MED",
+      to_loc: type === "traslado" ? (i % 2 ? "MED" : "BOG") : null,
+      qty: type === "ajuste" && i % 4 ? -2 : 1 + (i % 4),
+      void: i % 19 === 5,
+      void_reason: i % 19 === 5 ? "Registrado dos veces" : null,
+      at: new Date(Date.now() - i * 5 * 36e5).toISOString(),
+      staff_email: "ventas@example.test",
+      data: {
+        consumo: { plate: placa(i), note: "Mantenimiento" },
+        venta: { customer: nombre(i), total: 45000 + i * 1000 },
+        entrada: { supplier: de(PROVEEDORES, i) },
+        traslado: {},
+        ajuste: { reason: "Conteo físico" },
+      }[type],
+    });
   }
 }
