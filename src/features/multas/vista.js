@@ -150,12 +150,12 @@ async function viewMultas(el) {
            [
              sin7.length,
              T("sin contactar hace más de 7 días", "not contacted > 7 days"),
-             "#e08a00",
+             "#955b00",
            ],
            [
              porRep.length,
              T("pagadas pendientes de reportar", "paid, to report"),
-             "#2f6fdb",
+             "#2463ce",
            ],
          ]
            .filter((x) => x[0])

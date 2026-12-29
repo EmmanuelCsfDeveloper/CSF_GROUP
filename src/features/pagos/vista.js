@@ -171,7 +171,7 @@ async function pgxBulk(ps, st, done) {
           ya = (d.extras || []).find(
             (x) => x.tipo === tipo && String(x.due).slice(0, 7) === ym,
           );
-        return `<tr data-xr="${r.id}"><td><input type="checkbox" data-xc ${ya ? "" : "checked"} style="width:17px;height:17px;accent-color:var(--red)"></td><td><b>${esc(d.empresa)}</b><div class="small muted">${esc(tr(d.concepto))}${d.documento ? " · " + esc(d.documento) : ""}</div>${ya ? `<div class="small" style="color:#b36a00">${T("Ya tiene", "Already has")} ${esc(tipo)} ${T("en", "in")} ${esc(monthName(ym))}: ${money(ya.valor)}</div>` : ""}</td><td class="small">${esc(GL[d.grupoEmp || "General"] || "")}</td><td class="num">${money(num(d.valor))}</td><td class="num muted">${sg ? money(sg) : "—"}</td><td><input data-xv data-money inputmode="numeric" data-sg="${sg}" value="${!ya && sg ? mIn(sg) : ""}" placeholder="$0" style="text-align:right"></td></tr>`;
+        return `<tr data-xr="${r.id}"><td><input type="checkbox" data-xc ${ya ? "" : "checked"} style="width:17px;height:17px;accent-color:var(--red)"></td><td><b>${esc(d.empresa)}</b><div class="small muted">${esc(tr(d.concepto))}${d.documento ? " · " + esc(d.documento) : ""}</div>${ya ? `<div class="small" style="color:#965900">${T("Ya tiene", "Already has")} ${esc(tipo)} ${T("en", "in")} ${esc(monthName(ym))}: ${money(ya.valor)}</div>` : ""}</td><td class="small">${esc(GL[d.grupoEmp || "General"] || "")}</td><td class="num">${money(num(d.valor))}</td><td class="num muted">${sg ? money(sg) : "—"}</td><td><input data-xv data-money inputmode="numeric" data-sg="${sg}" value="${!ya && sg ? mIn(sg) : ""}" placeholder="$0" style="text-align:right"></td></tr>`;
       })
       .join("");
     moneyInp(m);
@@ -456,7 +456,7 @@ async function viewPagos(el) {
     `${n} ${n === 1 ? T("pago", "payment") : T("pagos", "payments")}`;
   let h = `<div class="ctw"><div class="hero"><h2>${T("Pagos mensuales y nómina", "Monthly payments & payroll")}</h2><p>${T("Pagos fijos de cada mes, nómina quincenal y pagos extra eventuales como primas, vacaciones o bonificaciones, cada uno con su propio valor.", "Fixed monthly payments, payroll and occasional extra payments.")}</p>
    <div class="hact"><button class="btn sm ghost2" data-m="-1">‹</button><input type="month" data-ym value="${ym}" style="border:0;border-radius:8px;padding:6px 10px;font-weight:700;color:#0b0b0b;background:#fff;color-scheme:light;min-width:170px"><button class="btn sm ghost2" data-m="1">›</button>${ym !== curYM() ? `<button class="btn sm ghost2" data-hoy>${T("Mes actual", "This month")}</button>` : ""}<span style="flex:1"></span>${can ? `<button class="btn ghost2" data-xbulk>${ic("plus", 16)} ${T("Pagos extra (primas…)", "Extra payments")}</button><button class="btn pri" data-new>${ic("plus", 16)} ${T("Nuevo pago", "New payment")}</button>` : ""}</div></div>
-   ${venc.length || sem.length || extP.length ? `<div class="card pad" style="margin-bottom:10px;border-left:4px solid #d3121b;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="font:800 14px var(--fd)">${T("Para atender", "To follow up")}</b>${venc.length ? P("#d3121b", `${venc.length} ${venc.length === 1 ? T("vencido", "overdue") : T("vencidos", "overdue")} · ${money(sum(venc))}`, "ven") : ""}${sem.length ? P("#b36a00", `${sem.length} ${T("vencen en los próximos 7 días", "due within 7 days")} · ${money(sum(sem))}`, "pen") : ""}${extP.length ? P("#7a5af8", `${extP.length} ${T("pagos extra por pagar", "extra payments pending")} · ${money(sum(extP))}`, "ext") : ""}</div>` : ""}
+   ${venc.length || sem.length || extP.length ? `<div class="card pad" style="margin-bottom:10px;border-left:4px solid #d3121b;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="font:800 14px var(--fd)">${T("Para atender", "To follow up")}</b>${venc.length ? P("#d3121b", `${venc.length} ${venc.length === 1 ? T("vencido", "overdue") : T("vencidos", "overdue")} · ${money(sum(venc))}`, "ven") : ""}${sem.length ? P("#965900", `${sem.length} ${T("vencen en los próximos 7 días", "due within 7 days")} · ${money(sum(sem))}`, "pen") : ""}${extP.length ? P("#6743f7", `${extP.length} ${T("pagos extra por pagar", "extra payments pending")} · ${money(sum(extP))}`, "ext") : ""}</div>` : ""}
    <div class="kp">${[
      [
        T("Total del mes", "Month total"),
@@ -468,14 +468,14 @@ async function viewPagos(el) {
      [
        T("Pagado", "Paid"),
        money(paid),
-       "#1a9b5a",
+       "#147645",
        "pag",
        `${paidA.length} / ${allI.length} ${T("pagos", "payments")}`,
      ],
      [
        T("Próximos a pagar", "Upcoming"),
        money(sum(pend)),
-       "#e08a00",
+       "#955b00",
        "pen",
        NP(pend.length),
      ],
@@ -489,14 +489,14 @@ async function viewPagos(el) {
      [
        T("Pagos extra del mes", "Extra payments"),
        money(sum(ext)),
-       "#7a5af8",
+       "#6743f7",
        "ext",
        `${ext.length} · ${extP.length} ${T("por pagar", "pending")}`,
      ],
      [
        T("Próximo pago", "Next payment"),
        nextQ ? fd(nextQ.due) : "—",
-       "#2f6fdb",
+       "#2463ce",
        "pen",
        nextQ
          ? money(
@@ -514,10 +514,10 @@ async function viewPagos(el) {
      .join("")}</div>
    <div class="nav">${[
      ["", T("Todos", "All"), allI.length, ""],
-     ["pen", T("Próximos a pagar", "Upcoming"), pend.length, "#e08a00"],
+     ["pen", T("Próximos a pagar", "Upcoming"), pend.length, "#955b00"],
      ["ven", T("Vencidos", "Overdue"), venc.length, "#d3121b"],
-     ["ext", T("Pagos extra", "Extra payments"), ext.length, "#7a5af8"],
-     ["pag", T("Pagados", "Paid"), paidA.length, "#1a9b5a"],
+     ["ext", T("Pagos extra", "Extra payments"), ext.length, "#6743f7"],
+     ["pag", T("Pagados", "Paid"), paidA.length, "#147645"],
    ]
      .map(
        ([k, l, n, c]) =>
@@ -543,7 +543,7 @@ async function viewPagos(el) {
        (_, i) => {
          const k = `${y}-${pad(i + 1)}`,
            v = byM[k];
-         return `<div data-gom="${k}" style="border:1px solid ${k === ym ? "#7a5af8" : "var(--b)"};background:${k === ym ? "#7a5af80d" : "#fff"};border-radius:10px;padding:8px 10px;cursor:pointer"><div class="small muted" style="text-transform:capitalize">${esc(monthName(k).split(" ")[0])}</div><div style="font-weight:800">${v ? money(v.t) : "—"}</div>${v ? `<div class="small ${v.p >= v.t ? "" : "muted"}" style="${v.p >= v.t ? "color:var(--green)" : ""}">${v.n} ${T("pagos", "payments")} · ${v.p >= v.t ? T("pagado", "paid") : money(v.t - v.p) + " " + T("pend.", "pend.")}</div>` : ""}</div>`;
+         return `<div data-gom="${k}" style="border:1px solid ${k === ym ? "#6743f7" : "var(--b)"};background:${k === ym ? "#6743f70d" : "#fff"};border-radius:10px;padding:8px 10px;cursor:pointer"><div class="small muted" style="text-transform:capitalize">${esc(monthName(k).split(" ")[0])}</div><div style="font-weight:800">${v ? money(v.t) : "—"}</div>${v ? `<div class="small ${v.p >= v.t ? "" : "muted"}" style="${v.p >= v.t ? "color:var(--green)" : ""}">${v.n} ${T("pagos", "payments")} · ${v.p >= v.t ? T("pagado", "paid") : money(v.t - v.p) + " " + T("pend.", "pend.")}</div>` : ""}</div>`;
        },
      ).join("")}</div>
      <div class="small muted" style="margin-top:10px">${T("Términos legales en Colombia", "Legal deadlines (Colombia)")}: ${T("prima de servicios a más tardar el 30 de junio y el 20 de diciembre · intereses a las cesantías al empleado a más tardar el 31 de enero · cesantías al fondo a más tardar el 14 de febrero.", "Bonus by Jun 30 and Dec 20 · severance interest by Jan 31 · severance by Feb 14.")}</div></div>`;
@@ -580,7 +580,7 @@ async function viewPagos(el) {
       .map((x) => {
         const e = EST[x.est];
         const lim = x.extra ? pgxLimite(x.extra.tipo, x.due) : null;
-        return `<tr data-id="${x.r.id}" data-iid="${x.id}"${x.extra ? ` data-xid="${x.extra.id}"` : ""} style="${st.sel.includes(x.id) ? "background:#fff7e6;" : x.extra ? "background:#7a5af808;" : ""}">${can ? `<td><input type="checkbox" data-ck="${x.id}" ${st.sel.includes(x.id) ? "checked" : ""} style="width:17px;height:17px;accent-color:var(--red)"></td>` : ""}<td class="nw"><span class="pill ${e[0]}">${x.p ? "✓ " : ""}${e[1]}</span>${x.p ? `<div class="small muted">${fd(x.p.fecha)}${x.p.nota ? " · " + esc(x.p.nota) : ""}</div>` : ""}</td><td class="nw">${M3(x.due)}${x.dueOrig ? `<div class="small muted" title="${T("Se adelanta al día hábil anterior", "Moved to previous business day")}">${T("(el", "(the")} ${pd(x.dueOrig).getDate()} ${pd(x.dueOrig).getDay() === 0 ? T("es domingo)", "is Sunday)") : T("es festivo)", "is a holiday)")}</div>` : ""}${lim && !x.p ? `<div class="small ${x.due > lim ? "r" : "muted"}">${T("Término", "Deadline")} ${M3(lim)}</div>` : ""}</td><td><b>${esc(x.d.empresa)}</b><div class="small muted">${esc(x.d.documento || "")}</div></td><td>${esc(tr(x.d.concepto))}</td><td class="small">${x.extra ? `<span class="pill" style="background:#7a5af81a;color:#7a5af8;border-color:#7a5af855">${T("Extra", "Extra")} · ${esc(x.lbl)}</span>${x.extra.nota ? `<div class="muted">${esc(x.extra.nota)}</div>` : ""}` : esc(x.lbl)}</td><td class="small">${esc(x.d.banco || x.d.medio || "")}${x.d.cuenta ? `<div class="muted">${esc(x.d.cuenta)}</div>` : ""}</td><td class="num b">${money(V(x))}${x.extra && can ? `<div><a href="javascript:void 0" class="small" data-xed="${x.id}">${T("Editar", "Edit")}</a>${!x.p ? ` · <a href="javascript:void 0" class="small r" data-xdel="${x.id}">${T("Eliminar", "Delete")}</a>` : ""}</div>` : ""}</td></tr>`;
+        return `<tr data-id="${x.r.id}" data-iid="${x.id}"${x.extra ? ` data-xid="${x.extra.id}"` : ""} style="${st.sel.includes(x.id) ? "background:#fff7e6;" : x.extra ? "background:#6743f708;" : ""}">${can ? `<td><input type="checkbox" data-ck="${x.id}" ${st.sel.includes(x.id) ? "checked" : ""} style="width:17px;height:17px;accent-color:var(--red)"></td>` : ""}<td class="nw"><span class="pill ${e[0]}">${x.p ? "✓ " : ""}${e[1]}</span>${x.p ? `<div class="small muted">${fd(x.p.fecha)}${x.p.nota ? " · " + esc(x.p.nota) : ""}</div>` : ""}</td><td class="nw">${M3(x.due)}${x.dueOrig ? `<div class="small muted" title="${T("Se adelanta al día hábil anterior", "Moved to previous business day")}">${T("(el", "(the")} ${pd(x.dueOrig).getDate()} ${pd(x.dueOrig).getDay() === 0 ? T("es domingo)", "is Sunday)") : T("es festivo)", "is a holiday)")}</div>` : ""}${lim && !x.p ? `<div class="small ${x.due > lim ? "r" : "muted"}">${T("Término", "Deadline")} ${M3(lim)}</div>` : ""}</td><td><b>${esc(x.d.empresa)}</b><div class="small muted">${esc(x.d.documento || "")}</div></td><td>${esc(tr(x.d.concepto))}</td><td class="small">${x.extra ? `<span class="pill" style="background:#6743f71a;color:#6743f7;border-color:#6743f755">${T("Extra", "Extra")} · ${esc(x.lbl)}</span>${x.extra.nota ? `<div class="muted">${esc(x.extra.nota)}</div>` : ""}` : esc(x.lbl)}</td><td class="small">${esc(x.d.banco || x.d.medio || "")}${x.d.cuenta ? `<div class="muted">${esc(x.d.cuenta)}</div>` : ""}</td><td class="num b">${money(V(x))}${x.extra && can ? `<div><button type="button" class="lk small" data-xed="${x.id}">${T("Editar", "Edit")}</button>${!x.p ? ` · <button type="button" class="lk small r" data-xdel="${x.id}">${T("Eliminar", "Delete")}</button>` : ""}</div>` : ""}</td></tr>`;
       })
       .join(
         "",

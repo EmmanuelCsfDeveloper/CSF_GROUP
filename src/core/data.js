@@ -1,4 +1,5 @@
 import { liveQueue } from "../app/live-sync.js";
+import { pedir } from "./consultas.js";
 import { T } from "./i18n.js";
 import { lvl, lvlS } from "./permissions.js";
 import { S } from "./state.js";
@@ -81,6 +82,12 @@ async function load(mod, force) {
   return S.loading[mod];
 }
 
+/* Pide varios módulos a la vez. Quien los use después con load() recibe la misma consulta, así que
+   una pantalla que lee diez no espera diez viajes al servidor uno tras otro. */
+function adelantarMods(mods) {
+  for (const m of mods) if (lvl(m) >= 1) load(m);
+}
+
 /* Igual que load(mod, true), pero falla si no se pudo leer. Para procesos que comparan contra lo
    existente: con una lista vacía por error, importarían todo repetido. */
 async function loadOrThrow(mod) {
@@ -136,7 +143,7 @@ async function delRec(mod, id) {
 
 async function loadMotos(force) {
   if (S.motos.length && !force) return S.motos;
-  const { data, error } = await SB.rpc("motos_basic");
+  const { data, error } = await pedir("motos");
   if (error) {
     toast(errMsg(error), 1);
     return S.motos;
@@ -161,7 +168,7 @@ async function loadMotos(force) {
 const motoBy = (p) => S.motos.find((m) => m.placa === plateN(p));
 
 async function loadStaff() {
-  const { data, error } = await SB.rpc("staff_basic");
+  const { data, error } = await pedir("staff");
   if (error) return S.staff;
   S.staff = data || [];
   return S.staff;
@@ -178,10 +185,7 @@ const staffName = (e) => {
 };
 
 async function loadCfg() {
-  const { data, error } = await SB.from("config")
-    .select("*")
-    .eq("id", "erp")
-    .maybeSingle();
+  const { data, error } = await pedir("cfg");
   if (error) return S.cfg;
   S.cfg = (data && data.data) || {};
   S.cfgOk = true;
@@ -224,6 +228,7 @@ function setSaveRec(fn) {
 export {
   fetchAll,
   load,
+  adelantarMods,
   loadOrThrow,
   bySede,
   saveRec,

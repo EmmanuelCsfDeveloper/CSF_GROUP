@@ -23,8 +23,38 @@ function versionMarker() {
   };
 }
 
+/* Con sesión guardada, index.html descarga a la vez lo que src/main.js pediría en fila. */
+function precarga() {
+  return {
+    name: "csf-precarga",
+    transformIndexHtml: {
+      order: "post",
+      handler(html, { bundle }) {
+        const lee = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
+        const links = [];
+        if (bundle) {
+          const chunks = Object.values(bundle);
+          const app = chunks.find((c) => c.name === "bootstrap");
+          const vendor = lee("./src/main.js").match(/"(\/vendor\/[^"]+)"/)?.[1];
+          const sb = lee("./src/core/config.js").match(
+            /SB_URL = "([^"]+)"/,
+          )?.[1];
+          if (!app || !vendor || !sb) throw new Error("Precarga incompleta");
+          links.push({ rel: "preconnect", href: sb, crossorigin: "" });
+          links.push({ rel: "preload", as: "script", href: vendor });
+          for (const f of [app.fileName, ...app.imports])
+            links.push({ rel: "modulepreload", href: "/" + f });
+        }
+        if (!html.includes('"__PRECARGA__"'))
+          throw new Error("index.html perdió la marca __PRECARGA__");
+        return html.replace('"__PRECARGA__"', JSON.stringify(links));
+      },
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [versionMarker(), mode === "demo" && demoServer()],
+  plugins: [versionMarker(), precarga(), mode === "demo" && demoServer()],
   build: {
     target: ["es2020", "chrome87", "edge88", "firefox78", "safari14"],
     sourcemap: false,

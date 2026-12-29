@@ -167,7 +167,13 @@
   padding: 6px;
   cursor: pointer;
 }
+#top .lang-sw,
+#top .bell,
+#top .ham {
+  flex-shrink: 0;
+}
 #top .crumb {
+  min-width: 0;
   font-family: var(--fd);
   font-weight: 700;
   font-size: 21px;
@@ -250,6 +256,10 @@
   }
   #top .crumb {
     font-size: 19px;
+  }
+  #top select.sede {
+    width: 110px;
+    flex-shrink: 0;
   }
   #view {
     padding: 12px 12px 60px;

@@ -55,7 +55,7 @@ async function sharedFiles(el, title, items, emptyTxt) {
   box.innerHTML = withF
     .map(
       (x, i) =>
-        `<div style="margin-bottom:10px"><div class="small b" style="margin-bottom:4px">${x.it.label} <span class="muted" style="font-weight:500">· ${x.fs.length} ${T("archivo(s)", "file(s)")}</span>${x.it.open ? ` <a href="javascript:void 0" data-sfo="${i}" class="small">${T("ver registro ›", "open ›")}</a>` : ""}</div><div data-sfg="${i}"></div></div>`,
+        `<div style="margin-bottom:10px"><div class="small b" style="margin-bottom:4px">${x.it.label} <span class="muted" style="font-weight:500">· ${x.fs.length} ${T("archivo(s)", "file(s)")}</span>${x.it.open ? ` <button type="button" data-sfo="${i}" class="lk small">${T("ver registro ›", "open ›")}</button>` : ""}</div><div data-sfg="${i}"></div></div>`,
     )
     .join("");
   withF.forEach((x, i) =>
@@ -141,7 +141,7 @@ function installControlArchivosCompartidos() {
       if (hd)
         hd.insertAdjacentHTML(
           "beforeend",
-          ` <a href="javascript:void 0" class="small" data-gocv style="font-weight:500">· ${T("ver atención", "open ticket")} ›</a>`,
+          ` <button type="button" class="lk small" data-gocv style="font-weight:500">· ${T("ver atención", "open ticket")} ›</button>`,
         );
       const g = box.querySelector("[data-gocv]");
       if (g)

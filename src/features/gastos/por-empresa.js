@@ -20,7 +20,7 @@ const GASTO_EMPRESAS = [
   },
   {
     k: "CSF Software",
-    c: "#2f6fdb",
+    c: "#2463ce",
     d: [
       "Ventas digitales de archivos y servicios en línea",
       "Digital file sales & online services",

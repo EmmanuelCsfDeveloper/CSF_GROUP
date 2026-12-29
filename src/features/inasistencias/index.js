@@ -28,12 +28,12 @@ import { MS_KEYS, msIs, msOpt } from "../../ui/multi-select.js";
 
 const INA_COL = {
   Falta: "#d3121b",
-  Retraso: "#e08a00",
-  Permiso: "#2f6fdb",
+  Retraso: "#955b00",
+  Permiso: "#2463ce",
   Incapacidad: "#7b3fe4",
-  Vacaciones: "#1a9b5a",
+  Vacaciones: "#147645",
   Licencia: "#0b7a75",
-  Calamidad: "#b35c00",
+  Calamidad: "#b04700",
 };
 
 async function viewInasistencias(el) {
@@ -167,18 +167,18 @@ async function viewInasistencias(el) {
     body.innerHTML = `<div data-rep><div class="kp">${[
       [T("Registros", "Records"), cnt(R), "#0b0b0b"],
       [T("Días perdidos", "Days lost"), fmtN(dias(R)), "#d3121b"],
-      [T("Horas perdidas", "Hours lost"), fmtN(hrs(R)), "#e08a00"],
+      [T("Horas perdidas", "Hours lost"), fmtN(hrs(R)), "#955b00"],
       [
         T("Justificadas (con permiso)", "Justified"),
         `${cnt(jus)} · ${pct(cnt(jus), cnt(R))}%`,
-        "#1a9b5a",
+        "#147645",
       ],
       [
         T("No justificadas", "Not justified"),
         `${cnt(noj)} · ${pct(cnt(noj), cnt(R))}%`,
         "#d3121b",
       ],
-      [T("Empleados con novedades", "Employees"), porEmp.length, "#2f6fdb"],
+      [T("Empleados con novedades", "Employees"), porEmp.length, "#2463ce"],
     ]
       .map(
         ([l, n, c]) =>
@@ -190,11 +190,11 @@ async function viewInasistencias(el) {
         .map((x) => {
           const j = x.a.filter((r) => r.data.justificada === "Sí").length,
             n = x.a.length;
-          return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer" data-mym="${x.ym}" title="${esc(MESL[x.i])}: ${n} · ${T("justificadas", "justified")} ${j} · ${T("días", "days")} ${fmtN(dias(x.a))} · ${T("horas", "hours")} ${fmtN(hrs(x.a))}"><span class="small b">${n || ""}</span><div style="width:100%;height:${(n / mxM) * 130}px;display:flex;flex-direction:column;border-radius:4px 4px 0 0;overflow:hidden;min-height:${n ? 3 : 0}px"><div style="flex:${n - j};background:#d3121b"></div><div style="flex:${j};background:#1a9b5a"></div></div><span class="small muted">${esc(MESL[x.i].slice(0, 3))}</span></div>`;
+          return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer" data-mym="${x.ym}" title="${esc(MESL[x.i])}: ${n} · ${T("justificadas", "justified")} ${j} · ${T("días", "days")} ${fmtN(dias(x.a))} · ${T("horas", "hours")} ${fmtN(hrs(x.a))}"><span class="small b">${n || ""}</span><div style="width:100%;height:${(n / mxM) * 130}px;display:flex;flex-direction:column;border-radius:4px 4px 0 0;overflow:hidden;min-height:${n ? 3 : 0}px"><div style="flex:${n - j};background:#d3121b"></div><div style="flex:${j};background:#147645"></div></div><span class="small muted">${esc(MESL[x.i].slice(0, 3))}</span></div>`;
         })
         .join(
           "",
-        )}</div><div class="small" style="margin-top:8px"><span style="display:inline-block;width:10px;height:10px;background:#1a9b5a"></span> ${T("Justificadas", "Justified")} &nbsp; <span style="display:inline-block;width:10px;height:10px;background:#d3121b"></span> ${T("No justificadas", "Not justified")}</div></div>
+        )}</div><div class="small" style="margin-top:8px"><span style="display:inline-block;width:10px;height:10px;background:#147645"></span> ${T("Justificadas", "Justified")} &nbsp; <span style="display:inline-block;width:10px;height:10px;background:#d3121b"></span> ${T("No justificadas", "Not justified")}</div></div>
      <div class="card pad"><h3 style="margin-bottom:10px">${T("Por tipo de novedad", "By type")}</h3>${porTipo.length ? porTipo.map((g) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${INA_COL[g.k] || "#888"}"></span> <b>${esc(tr(g.k))}</b> · ${g.n}</span><span class="small">${fmtN(g.d)} ${T("días", "days")} · ${fmtN(g.h)} h · <span style="color:var(--green)">${g.j} ${T("just.", "just.")}</span> / <span class="r">${g.n - g.j} ${T("no", "not")}</span></span></div>${bar(g.n, porTipo[0].n, INA_COL[g.k] || "#888")}</div>`).join("") : `<p class="muted small">—</p>`}</div></div>
     <div class="grid g2" style="gap:10px;align-items:start;margin-bottom:10px"><div class="card pad"><h3 style="margin-bottom:10px">${T("Principales causas (motivos)", "Top reasons")}</h3>${
       porMot
@@ -205,7 +205,7 @@ async function viewInasistencias(el) {
         )
         .join("") || `<p class="muted small">—</p>`
     }</div>
-     <div class="card pad"><h3 style="margin-bottom:10px">${T("Justificadas vs. no justificadas", "Justified vs not")}</h3><div style="display:flex;height:22px;border-radius:6px;overflow:hidden;margin-bottom:8px"><div style="width:${pct(cnt(jus), cnt(R))}%;background:#1a9b5a"></div><div style="width:${pct(cnt(noj), cnt(R))}%;background:#d3121b"></div></div><div class="kv"><div><label>${T("Con permiso / justificadas", "Justified")}</label><span style="color:var(--green)"><b>${cnt(jus)}</b> (${pct(cnt(jus), cnt(R))}%) · ${fmtN(dias(jus))} ${T("días", "days")} · ${fmtN(hrs(jus))} h</span></div><div><label>${T("Sin permiso / no justificadas", "Not justified")}</label><span class="r"><b>${cnt(noj)}</b> (${pct(cnt(noj), cnt(R))}%) · ${fmtN(dias(noj))} ${T("días", "days")} · ${fmtN(hrs(noj))} h</span></div><div><label>${T("Faltas no justificadas", "Unjustified absences")}</label><span>${noj.filter((r) => r.data.tipo === "Falta").length}</span></div><div><label>${T("Retrasos no justificados", "Unjustified delays")}</label><span>${noj.filter((r) => r.data.tipo === "Retraso").length}</span></div></div></div></div>
+     <div class="card pad"><h3 style="margin-bottom:10px">${T("Justificadas vs. no justificadas", "Justified vs not")}</h3><div style="display:flex;height:22px;border-radius:6px;overflow:hidden;margin-bottom:8px"><div style="width:${pct(cnt(jus), cnt(R))}%;background:#147645"></div><div style="width:${pct(cnt(noj), cnt(R))}%;background:#d3121b"></div></div><div class="kv"><div><label>${T("Con permiso / justificadas", "Justified")}</label><span style="color:var(--green)"><b>${cnt(jus)}</b> (${pct(cnt(jus), cnt(R))}%) · ${fmtN(dias(jus))} ${T("días", "days")} · ${fmtN(hrs(jus))} h</span></div><div><label>${T("Sin permiso / no justificadas", "Not justified")}</label><span class="r"><b>${cnt(noj)}</b> (${pct(cnt(noj), cnt(R))}%) · ${fmtN(dias(noj))} ${T("días", "days")} · ${fmtN(hrs(noj))} h</span></div><div><label>${T("Faltas no justificadas", "Unjustified absences")}</label><span>${noj.filter((r) => r.data.tipo === "Falta").length}</span></div><div><label>${T("Retrasos no justificados", "Unjustified delays")}</label><span>${noj.filter((r) => r.data.tipo === "Retraso").length}</span></div></div></div></div>
     <div class="card pad"><h3 style="margin-bottom:10px">${T("Por empleado", "By employee")}</h3>${
       porEmp.length
         ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>${T("Empleado", "Employee")}</th><th class="num">${T("Registros", "Records")}</th><th class="num">${T("Faltas", "Absences")}</th><th class="num">${T("Retrasos", "Delays")}</th><th class="num">${T("Días", "Days")}</th><th class="num">${T("Horas", "Hours")}</th><th class="num">${T("Justificadas", "Justified")}</th><th class="num">${T("No justificadas", "Not justified")}</th></tr></thead><tbody>${porEmp

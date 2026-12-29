@@ -81,7 +81,7 @@ async function viewDepositos(el) {
     );
   let h = `<div class="ctw"><div class="hero"><h2>${T("Depósitos de clientes", "Customer deposits")}</h2><p>${T("Control de cada garantía en dinero: devoluciones totales o parciales, saldos programados por días hábiles y valores aplicados por daños, multas u otros cargos.", "Full control of deposits, partial and scheduled refunds and applied amounts.")}</p><div class="hact">${can ? `<button class="btn pri" data-new>${ic("plus", 16)} ${T("Nuevo depósito", "New deposit")}</button>` : ""}<span style="flex:1"></span><span class="small" style="color:#c9c9cf;align-self:center">${T("Retenido en total", "Total held")} <b style="color:#fff">${money(act.reduce((s, x) => s + x.c.saldo, 0))}</b></span></div></div>
    <div class="kp">${[
-     [T("Depósitos con saldo", "With balance"), act.length, "#e08a00", "act"],
+     [T("Depósitos con saldo", "With balance"), act.length, "#955b00", "act"],
      [
        T("Devoluciones vencidas", "Overdue refunds"),
        venc.length,
@@ -89,11 +89,11 @@ async function viewDepositos(el) {
        "prog",
      ],
      [T("Devolver hoy", "Refund today"), hoy.length, "#0b0b0b", "prog"],
-     [T("Próximos 7 días", "Next 7 days"), sem.length, "#2f6fdb", "prog"],
+     [T("Próximos 7 días", "Next 7 days"), sem.length, "#2463ce", "prog"],
      [
        T("Devuelto este mes", "Refunded this month"),
        money(devMes),
-       "#1a9b5a",
+       "#147645",
        "todos",
      ],
      [
@@ -105,7 +105,7 @@ async function viewDepositos(el) {
    ]
      .map(
        ([l, n, c, tb]) =>
-         `<div data-goto="${tb}"><div class="n" style="color:${n && n !== "$0" ? c : "#bbb"};font-size:${String(n).length > 8 ? "19px" : "26px"}">${n}</div><div class="l"><span class="dot" style="background:${c}"></span>${l}</div></div>`,
+         `<div data-goto="${tb}"><div class="n" style="color:${n && n !== "$0" ? c : "#737373"};font-size:${String(n).length > 8 ? "19px" : "26px"}">${n}</div><div class="l"><span class="dot" style="background:${c}"></span>${l}</div></div>`,
      )
      .join("")}</div>
    <div class="nav">${[
@@ -146,7 +146,7 @@ async function viewDepositos(el) {
                 pa = num(d.valor)
                   ? Math.round((c.apl / num(d.valor)) * 100)
                   : 0;
-              return `<tr data-dp="${x.r.id}"><td class="nw">${fd(d.fecha)}<div class="small muted">${esc(tr(d.tipo || ""))}</div></td><td><b>${esc(d.cliente)}</b><div class="small muted">${esc(d.doc || "")}</div></td><td>${d.placa ? plateH(d.placa) : esc(d.moto || "")}<div class="small muted">${esc(d.contrato || "")}</div></td><td class="num b">${money(d.valor)}</td><td class="num" style="color:var(--green)">${c.dev ? money(c.dev) : "—"}</td><td class="num r">${c.apl ? money(c.apl) : "—"}</td><td class="num"><b>${money(c.saldo)}</b><div style="height:5px;background:#eee;border-radius:3px;overflow:hidden;display:flex;margin-top:3px;min-width:80px"><i style="width:${pv}%;background:#1a9b5a"></i><i style="width:${pa}%;background:#d3121b"></i></div></td><td class="nw small">${c.next ? `<b class="${c.next.fecha < td ? "r" : ""}">${fd(c.next.fecha)}</b> · ${money(c.next.valor)}` : "—"}</td><td class="nw">${depPill(c.est)}${isSuper() ? ` <button class="btn sm ghost" data-ddep="${x.r.id}" title="${T("Eliminar depósito", "Delete deposit")}" style="color:var(--red);padding:2px 6px">${ic("trash", 13)}</button>` : ""}</td></tr>`;
+              return `<tr data-dp="${x.r.id}"><td class="nw">${fd(d.fecha)}<div class="small muted">${esc(tr(d.tipo || ""))}</div></td><td><b>${esc(d.cliente)}</b><div class="small muted">${esc(d.doc || "")}</div></td><td>${d.placa ? plateH(d.placa) : esc(d.moto || "")}<div class="small muted">${esc(d.contrato || "")}</div></td><td class="num b">${money(d.valor)}</td><td class="num" style="color:var(--green)">${c.dev ? money(c.dev) : "—"}</td><td class="num r">${c.apl ? money(c.apl) : "—"}</td><td class="num"><b>${money(c.saldo)}</b><div style="height:5px;background:#eee;border-radius:3px;overflow:hidden;display:flex;margin-top:3px;min-width:80px"><i style="width:${pv}%;background:#147645"></i><i style="width:${pa}%;background:#d3121b"></i></div></td><td class="nw small">${c.next ? `<b class="${c.next.fecha < td ? "r" : ""}">${fd(c.next.fecha)}</b> · ${money(c.next.valor)}` : "—"}</td><td class="nw">${depPill(c.est)}${isSuper() ? ` <button class="btn sm ghost" data-ddep="${x.r.id}" title="${T("Eliminar depósito", "Delete deposit")}" style="color:var(--red);padding:2px 6px">${ic("trash", 13)}</button>` : ""}</td></tr>`;
             })
             .join(
               "",

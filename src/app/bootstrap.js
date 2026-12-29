@@ -54,7 +54,6 @@ import { installAppLiveSync } from "./live-sync.js";
 import { installAppConflictosEdicion } from "./conflictos-edicion.js";
 import { installCompraventaMotosExternas } from "../features/compraventa/motos-externas.js";
 import { installControlArchivosCompartidos } from "../features/control/archivos-compartidos.js";
-import { installReportesVista } from "../features/reportes/vista.js";
 import { installReservasListaEspera } from "../features/reservas/lista-espera.js";
 import { installIngresosIva } from "../features/ingresos/iva.js";
 import { installIngresosOcupacionMotos } from "../features/ingresos/ocupacion-motos.js";
@@ -99,6 +98,7 @@ import { installClientesPorEmpresa } from "../features/clientes/por-empresa.js";
 import { installIngresosImportador } from "../features/ingresos/importador.js";
 import { installIngresosConciliacionBold } from "../features/ingresos/conciliacion-bold.js";
 import { installIngresosVentasUsd } from "../features/ingresos/ventas-usd.js";
+import { installUiEtiquetas } from "../ui/etiquetas.js";
 import { installAppErroresGlobales } from "./errores-globales.js";
 import { installUiPaginacion } from "../ui/paginacion.js";
 
@@ -154,7 +154,6 @@ const INSTALADORES = [
   installAppConflictosEdicion,
   installCompraventaMotosExternas,
   installControlArchivosCompartidos,
-  installReportesVista,
   installReservasListaEspera,
   installIngresosIva,
   installIngresosOcupacionMotos,
@@ -200,6 +199,7 @@ const INSTALADORES = [
   installIngresosConciliacionBold,
   installIngresosVentasUsd,
   installAppErroresGlobales,
+  installUiEtiquetas,
   installUiPaginacion,
 ];
 

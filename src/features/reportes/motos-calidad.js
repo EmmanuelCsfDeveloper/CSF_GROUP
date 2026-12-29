@@ -296,7 +296,7 @@ function installReportesMotosCalidad() {
       const bar = document.createElement("div");
       bar.className = "card pad";
       bar.style.cssText =
-        "margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-left:4px solid #e08a00";
+        "margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-left:4px solid #955b00";
       bar.innerHTML = `<b>${T("Calidad de datos", "Data quality")}</b><span class="small">${Q.sinPl.length} ${T("ventas sin placa", "sales without plate")} · ${Q.malPl.length} ${T("placas mal escritas", "misspelled plates")} (${Q.conSug.length} ${T("asignadas por sugerencia", "auto-matched")}) · ${Q.diasMal.length} ${T("con días cobrados inválidos", "with invalid days")}</span><button class="btn sm" data-rmq2 style="margin-left:auto">${T("Revisar y corregir", "Review & fix")}</button>`;
       const hero = $(".hero", el);
       if (hero && (Q.sinPl.length || Q.malPl.length || Q.diasMal.length))
@@ -319,7 +319,7 @@ function installReportesMotosCalidad() {
         if (tb) {
           const chip = document.createElement("div");
           chip.style.cssText = "margin:0 0 8px";
-          chip.innerHTML = `<span class="pill dark" style="font-size:12.5px">${esc(lbl)} · <a href="javascript:void 0" data-rmkx style="color:#fff">${T("quitar", "clear")} ✕</a></span>`;
+          chip.innerHTML = `<span class="pill dark" style="font-size:12.5px">${esc(lbl)} · <button type="button" class="lk" data-rmkx style="color:#fff">${T("quitar", "clear")} ✕</button></span>`;
           tb.before(chip);
           setTimeout(
             () => chip.scrollIntoView({ behavior: "smooth", block: "start" }),

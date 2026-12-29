@@ -33,13 +33,13 @@ import { msIs, msOpt } from "../../ui/multi-select.js";
 
 /* ===================== REPORTE MOTOS + ventas por tipo + responsable automático de infracciones ===================== */
 const RM_TIPOS = [
-  ["Alquiler", "#1a9b5a"],
-  ["Damage Waiver", "#2f6fdb"],
+  ["Alquiler", "#147645"],
+  ["Damage Waiver", "#2463ce"],
   ["Horas extra", "#0b7a75"],
   ["Lavada", "#7b3fe4"],
-  ["Combustible", "#e08a00"],
+  ["Combustible", "#955b00"],
   ["Daños", "#d3121b"],
-  ["Multa", "#b35c00"],
+  ["Multa", "#b04700"],
   ["Venta accesorio", "#555"],
   ["Otros", "#999"],
 ];
@@ -269,9 +269,9 @@ let viewRepMotos = async function (el) {
      [
        T("Alquileres en el periodo", "Rentals in period"),
        sum((x) => x.alq),
-       "#1a9b5a",
+       "#147645",
      ],
-     [T("Días alquilados", "Days rented"), fmtN(sum((x) => x.occ)), "#2f6fdb"],
+     [T("Días alquilados", "Days rented"), fmtN(sum((x) => x.occ)), "#2463ce"],
      [
        T("Días cobrados", "Days charged"),
        fmtN(r2(sum((x) => x.diasC))),
@@ -280,7 +280,7 @@ let viewRepMotos = async function (el) {
      [
        T("Ingresos de las motos", "Bike income"),
        money(sum((x) => x.tot)),
-       "#1a9b5a",
+       "#147645",
      ],
      [
        T("Sin movimiento", "No movement"),
@@ -293,7 +293,7 @@ let viewRepMotos = async function (el) {
          `<div><div class="n" style="color:${c};font-size:${String(n).length > 9 ? "18px" : "24px"}">${n}</div><div class="l"><span class="dot" style="background:${c}"></span>${l}</div></div>`,
      )
      .join("")}</div>
-   <div class="grid g4" style="gap:10px;margin-bottom:10px">${hl(T("Más alquilada en el periodo", "Most rented"), mAlq && mAlq.alq ? mAlq : null, mAlq ? `${mAlq.alq} ${T("alquileres", "rentals")}` : "", mAlq ? `${mAlq.pct}% ${T("de ocupación", "occupancy")}` : "", "#1a9b5a")}${hl(T("Más días alquilada", "Most days rented"), mDias && mDias.occ ? mDias : null, mDias ? `${fmtN(mDias.occ)} ${T("días", "days")}` : "", mDias ? `${mDias.alq} ${T("alquileres", "rentals")}` : "", "#2f6fdb")}${hl(T("Mayores ingresos", "Top income"), mIng && mIng.tot ? mIng : null, mIng ? money(mIng.tot) : "", mIng ? `${mIng.nIng} ${T("registros de venta", "sales records")}` : "", "#0b7a75")}${hl(T("Más tiempo sin alquilar (disponible)", "Longest idle (available)"), mIdle || null, mIdle ? (mIdle.idle === null ? T("Nunca alquilada", "Never rented") : `${mIdle.idle} ${T("días", "days")}`) : "", mIdle && mIdle.last ? T("Último alquiler", "Last rental") + " " + fd(mIdle.last.f1) : "", "#d3121b")}</div>
+   <div class="grid g4" style="gap:10px;margin-bottom:10px">${hl(T("Más alquilada en el periodo", "Most rented"), mAlq && mAlq.alq ? mAlq : null, mAlq ? `${mAlq.alq} ${T("alquileres", "rentals")}` : "", mAlq ? `${mAlq.pct}% ${T("de ocupación", "occupancy")}` : "", "#147645")}${hl(T("Más días alquilada", "Most days rented"), mDias && mDias.occ ? mDias : null, mDias ? `${fmtN(mDias.occ)} ${T("días", "days")}` : "", mDias ? `${mDias.alq} ${T("alquileres", "rentals")}` : "", "#2463ce")}${hl(T("Mayores ingresos", "Top income"), mIng && mIng.tot ? mIng : null, mIng ? money(mIng.tot) : "", mIng ? `${mIng.nIng} ${T("registros de venta", "sales records")}` : "", "#0b7a75")}${hl(T("Más tiempo sin alquilar (disponible)", "Longest idle (available)"), mIdle || null, mIdle ? (mIdle.idle === null ? T("Nunca alquilada", "Never rented") : `${mIdle.idle} ${T("días", "days")}`) : "", mIdle && mIdle.last ? T("Último alquiler", "Last rental") + " " + fd(mIdle.last.f1) : "", "#d3121b")}</div>
    <div class="card pad" style="margin-bottom:10px"><div class="small b" style="margin-bottom:6px">${T("Alquileres por mes · toda la flota (últimos 12 meses)", "Rentals per month (last 12 months)")}</div><div style="display:flex;align-items:flex-end;gap:5px;height:110px">${months
      .map((k) => {
        const n = cnt[k] || 0;
@@ -328,7 +328,7 @@ let viewRepMotos = async function (el) {
                    .join(" "),
                )}</div>`
              : `<span class="muted">${T("Nunca", "Never")}</span>`
-         }</td><td class="num b ${x.idle !== null && x.idle > 30 ? "r" : ""}">${x.enCurso ? "0" : x.idle === null ? "—" : fmtN(x.idle)}</td><td class="num b">${x.alq}</td><td class="num">${fmtN(x.occ)}</td><td class="num"><div>${x.pct}%</div><div style="height:4px;background:#eee;border-radius:2px;min-width:50px"><div style="height:4px;width:${x.pct}%;background:${x.pct >= 60 ? "#1a9b5a" : x.pct >= 30 ? "#e08a00" : "#d3121b"};border-radius:2px"></div></div></td><td class="num">${fmtN(x.diasC)}</td>${tipos.map(([t, c]) => `<td class="num">${x.byT[t] ? `<a href="javascript:void 0" data-rmv="${x.P}|${esc(t)}" style="color:${c};font-weight:600">${money(x.byT[t])}</a>` : '<span class="muted">—</span>'}</td>`).join("")}<td class="num b">${x.tot ? `<a href="javascript:void 0" data-rmv="${x.P}|" style="color:inherit">${money(x.tot)}</a>` : "—"}</td><td class="num">${fmtN(x.diasTot)}</td></tr>`,
+         }</td><td class="num b ${x.idle !== null && x.idle > 30 ? "r" : ""}">${x.enCurso ? "0" : x.idle === null ? "—" : fmtN(x.idle)}</td><td class="num b">${x.alq}</td><td class="num">${fmtN(x.occ)}</td><td class="num"><div>${x.pct}%</div><div style="height:4px;background:#eee;border-radius:2px;min-width:50px"><div style="height:4px;width:${x.pct}%;background:${x.pct >= 60 ? "#147645" : x.pct >= 30 ? "#955b00" : "#d3121b"};border-radius:2px"></div></div></td><td class="num">${fmtN(x.diasC)}</td>${tipos.map(([t, c]) => `<td class="num">${x.byT[t] ? `<button type="button" class="lk" data-rmv="${x.P}|${esc(t)}" style="color:${c};font-weight:600">${money(x.byT[t])}</button>` : '<span class="muted">—</span>'}</td>`).join("")}<td class="num b">${x.tot ? `<button type="button" class="lk" data-rmv="${x.P}|" style="color:inherit">${money(x.tot)}</button>` : "—"}</td><td class="num">${fmtN(x.diasTot)}</td></tr>`,
      )
      .join(
        "",

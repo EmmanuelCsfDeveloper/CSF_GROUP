@@ -1,5 +1,6 @@
 import { idiomaLogin } from "./login.js";
 import { ROUTES } from "./routes.js";
+import { adelantarMods } from "../core/data.js";
 import { L, T } from "../core/i18n.js";
 import { ic } from "../core/icons.js";
 import { myLoc } from "../core/permissions.js";
@@ -26,9 +27,28 @@ function buildNav() {
     if (!items.length) return;
     h += `<div class="grp">${L(gname)}</div>`;
     for (const [k, r] of items)
-      h += `<a href="#${k}" data-r="${k}">${ic(r.icon)}<span>${esc(L(r.t))}</span>${r.cnt ? '<span class="cnt hide">0</span>' : ""}</a>`;
+      h += `<a href="./#${k}" data-r="${k}">${ic(r.icon)}<span>${esc(L(r.t))}</span>${r.cnt ? '<span class="cnt hide">0</span>' : ""}</a>`;
   });
   $("#nav").innerHTML = h;
+}
+
+/* Además de sus módulos (mods), lo que cada pantalla consulta después. Se pide todo de una vez;
+   no va en mods porque eso también decide qué cambios en vivo la vuelven a pintar. */
+const TAMBIEN = {
+  clientes: ["ingresos", "contratos"],
+  contratos: ["ingresos"],
+  motos: ["reservas", "ingresos"],
+  repmotos: ["contratos"],
+  reportes: ["revcore", "software"],
+  taller: ["control"],
+};
+
+function adelantarRuta(key) {
+  const r = ROUTES[key];
+  if (!r || !r.show()) return;
+  /* El inventario no sale de records: tiene su propia consulta (invLoad) */
+  const mods = (r.mods || []).filter((m) => m !== "inventario");
+  adelantarMods(mods.concat(TAMBIEN[key] || []));
 }
 
 let _vista = "";
@@ -81,6 +101,7 @@ async function render() {
   }
   v.onclick = null;
   v.onchange = null;
+  adelantarRuta(key);
   try {
     await r.fn(v);
     avisoCarga(v, r.mods || []);
@@ -89,7 +110,8 @@ async function render() {
     console.error(e);
     v.innerHTML = `<div class="notice red">${ic("alert")}<div>${esc(errMsg(e))}</div></div>`;
   }
-  computeAlerts();
+  /* Las alertas consultan muchos módulos: primero que se pinte la pantalla */
+  setTimeout(computeAlerts, 100);
 }
 
 function setLang(l) {
@@ -130,4 +152,13 @@ function fillMe() {
     ROLE_N(m.role) + (m.loc !== "ALL" ? " · " + sedeN(m.loc) : "");
 }
 
-export { GROUPS, buildNav, render, setLang, fillSede, ROLE_N, fillMe };
+export {
+  GROUPS,
+  adelantarRuta,
+  buildNav,
+  render,
+  setLang,
+  fillSede,
+  ROLE_N,
+  fillMe,
+};

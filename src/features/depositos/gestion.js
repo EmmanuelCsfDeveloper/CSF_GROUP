@@ -85,9 +85,9 @@ function depCalc(d) {
 }
 
 const DEP_COL = {
-  Retenido: "#e08a00",
-  "Devolución parcial": "#2f6fdb",
-  Devuelto: "#1a9b5a",
+  Retenido: "#955b00",
+  "Devolución parcial": "#2463ce",
+  Devuelto: "#147645",
   "Afectado parcial": "#d3121b",
   "Afectado total": "#d3121b",
 };
@@ -480,14 +480,14 @@ async function depFicha(id) {
         k: "dev",
         h: `<b style="color:#1a7f45">${T("Devolución", "Refund")}</b> · ${money(x.valor)} · ${esc(x.medio || "")}${x.ref ? " · " + esc(x.ref) : ""}`,
         s: `${esc(staffName(x.por))}${x.nota ? " · " + esc(x.nota) : ""}`,
-        a: `<a href="javascript:void 0" data-drec="${i}">${T("comprobante", "receipt")}</a>${isSuper() ? ` · <a href="javascript:void 0" data-ddel="dev|${i}" class="r">${T("anular", "undo")}</a>` : ""}`,
+        a: `<button type="button" class="lk" data-drec="${i}">${T("comprobante", "receipt")}</button>${isSuper() ? ` · <button type="button" data-ddel="dev|${i}" class="lk r">${T("anular", "undo")}</button>` : ""}`,
       })),
       (d.aplicaciones || []).map((x, i) => ({
         t: x.fecha,
         k: "apl",
         h: `<b style="color:#b00020">${T("Aplicado", "Applied")}</b> · ${money(x.valor)} · ${esc(x.concepto)}`,
         s: `${esc(staffName(x.por))}${x.nota ? " · " + esc(x.nota) : ""}${x.ingresoId ? " · " + T("registrado en ingresos", "recorded as income") : ""}`,
-        a: `<a href="javascript:void 0" data-arec="${i}">${T("constancia", "record")}</a>${isSuper() ? ` · <a href="javascript:void 0" data-ddel="apl|${i}" class="r">${T("anular", "undo")}</a>` : ""}`,
+        a: `<button type="button" class="lk" data-arec="${i}">${T("constancia", "record")}</button>${isSuper() ? ` · <button type="button" data-ddel="apl|${i}" class="lk r">${T("anular", "undo")}</button>` : ""}`,
       })),
     )
     .sort((a, b) => String(a.t).localeCompare(String(b.t)));
@@ -496,11 +496,11 @@ async function depFicha(id) {
     .sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
   const h = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">${depPill(c.est)}${d.contrato ? `<span class="pill dark">${esc(d.contrato)}</span>` : ""}${d.placa ? plateH(d.placa) : ""}<span class="small muted">${esc(d.moto || "")} · ${esc(sedeN(r.sede))}</span></div>
    <div class="grid g4" style="margin-bottom:10px"><div class="card kpi"><div class="l">${T("Depositado", "Deposited")}</div><div class="v">${money(d.valor)}</div><div class="s">${fd(d.fecha)} · ${esc(tr(d.tipo || ""))}</div></div><div class="card kpi"><div class="l">${T("Devuelto", "Refunded")}</div><div class="v" style="color:var(--green)">${money(c.dev)}</div></div><div class="card kpi"><div class="l">${T("Aplicado / descontado", "Applied")}</div><div class="v" style="color:${c.apl ? "var(--red)" : "inherit"}">${money(c.apl)}</div></div><div class="card kpi ${c.saldo > 0.5 ? "hot" : ""}"><div class="l">${T("Saldo retenido", "Balance held")}</div><div class="v">${money(c.saldo)}</div><div class="s">${c.next ? T("Próxima devolución", "Next refund") + " " + fd(c.next.fecha) : ""}</div></div></div>
-   <div style="height:10px;border-radius:6px;background:#eee;overflow:hidden;display:flex;margin-bottom:12px"><div style="width:${num(d.valor) ? (c.dev / num(d.valor)) * 100 : 0}%;background:#1a9b5a"></div><div style="width:${num(d.valor) ? (c.apl / num(d.valor)) * 100 : 0}%;background:#d3121b"></div></div>
+   <div style="height:10px;border-radius:6px;background:#eee;overflow:hidden;display:flex;margin-bottom:12px"><div style="width:${num(d.valor) ? (c.dev / num(d.valor)) * 100 : 0}%;background:#147645"></div><div style="width:${num(d.valor) ? (c.apl / num(d.valor)) * 100 : 0}%;background:#d3121b"></div></div>
    ${can && c.saldo > 0.5 ? `<div class="toolbar" style="margin-bottom:10px"><button class="btn pri" data-a="dev">${ic("check", 15)} ${T("Registrar devolución", "Record refund")}</button><button class="btn" data-a="prog">${T("Programar devolución", "Schedule refund")}</button><button class="btn" data-a="apl">${T("Aplicar / descontar", "Apply / withhold")}</button><button class="btn ghost" data-a="card">${ic("ticket", 14)} ${T("Constancia del depósito", "Deposit receipt")}</button><button class="btn ghost" data-a="ed">${ic("edit", 14)} ${T("Editar datos", "Edit")}</button></div>` : `<div class="toolbar" style="margin-bottom:10px"><button class="btn ghost" data-a="card">${ic("ticket", 14)} ${T("Constancia del depósito", "Deposit receipt")}</button>${can ? `<button class="btn ghost" data-a="ed">${ic("edit", 14)} ${T("Editar datos", "Edit")}</button>` : ""}</div>`}
    ${isSuper() ? `<div style="display:flex;justify-content:flex-end;margin:-4px 0 10px"><button class="btn sm ghost" data-a="del" style="color:var(--red)">${ic("trash", 13)} ${T("Eliminar depósito", "Delete deposit")}</button></div>` : ""}<div class="sec"><h3>${T("Cliente", "Customer")}</h3><div class="kv"><div><label>${T("Nombre", "Name")}</label><span><b>${esc(d.cliente)}</b></span></div><div><label>${T("Documento", "ID")}</label><span>${esc(d.doc || "—")}</span></div><div><label>${T("Celular", "Phone")}</label><span>${esc(d.cel || "—")}</span></div><div><label>${T("Correo", "Email")}</label><span>${esc(d.correo || "—")}</span></div><div><label>${T("Cuenta para devolución", "Refund account")}</label><span>${esc(d.cuenta || "—")}</span></div><div><label>${T("Renta", "Rental")}</label><span>${fd(d.fRenta)} → ${fd(d.fEstDev)}</span></div></div></div>
    <div class="sec"><h3>${T("Devoluciones programadas", "Scheduled refunds")}</h3>${pr.length ? `<table class="tbl" style="font-size:13px"><tbody>${pr.map((p) => `<tr><td class="nw">${fd(p.fecha)}</td><td>${esc(p.nota || "")}</td><td class="num b">${money(p.valor)}</td><td>${p.estado === "Pagada" ? '<span class="pill green">✓ ' + T("Pagada", "Paid") + "</span>" : p.estado === "Cancelada" ? '<span class="pill">' + T("Ajustada", "Adjusted") + "</span>" : p.fecha < td ? '<span class="pill red">' + T("Vencida", "Overdue") + "</span>" : p.fecha === td ? '<span class="pill amber">' + T("Hoy", "Today") + "</span>" : '<span class="pill blue">' + T("Pendiente", "Pending") + "</span>"}</td></tr>`).join("")}</tbody></table>` : `<p class="muted small">${T("Sin devoluciones programadas.", "None scheduled.")}</p>`}</div>
-   <div class="sec"><h3>${T("Movimientos del depósito", "Deposit movements")}</h3>${ev.map((x) => `<div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid #f0f0f0"><span style="width:10px;height:10px;border-radius:50%;margin-top:5px;background:${x.k === "dep" ? "#0b0b0b" : x.k === "dev" ? "#1a9b5a" : "#d3121b"}"></span><div style="flex:1"><div>${x.h}</div><div class="small muted">${fd(x.t)} · ${x.s}${x.a ? " · " + x.a : ""}</div></div></div>`).join("")}${c.legacy && (c.dev || c.apl) ? `<div class="small muted" style="margin-top:4px">${T("Registro anterior: devolución o descuento registrados con el formato previo.", "Legacy record.")}</div>` : ""}</div>
+   <div class="sec"><h3>${T("Movimientos del depósito", "Deposit movements")}</h3>${ev.map((x) => `<div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid #f0f0f0"><span style="width:10px;height:10px;border-radius:50%;margin-top:5px;background:${x.k === "dep" ? "#0b0b0b" : x.k === "dev" ? "#147645" : "#d3121b"}"></span><div style="flex:1"><div>${x.h}</div><div class="small muted">${fd(x.t)} · ${x.s}${x.a ? " · " + x.a : ""}</div></div></div>`).join("")}${c.legacy && (c.dev || c.apl) ? `<div class="small muted" style="margin-top:4px">${T("Registro anterior: devolución o descuento registrados con el formato previo.", "Legacy record.")}</div>` : ""}</div>
    <div class="sec"><h3>${T("Soportes (transferencias, vouchers, firmas)", "Supporting files")}</h3><div data-dfiles></div></div>${d.obs ? `<div class="sec"><h3>${T("Observaciones", "Notes")}</h3><p class="small">${esc(d.obs)}</p></div>` : ""}`;
   const m = modal(`${T("Depósito", "Deposit")} · ${esc(d.cliente)}`, h, {
     size: "lg",

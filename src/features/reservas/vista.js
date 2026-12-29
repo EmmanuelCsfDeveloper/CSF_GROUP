@@ -143,7 +143,7 @@ async function viewReservas(el) {
                 espEstado(r).k === "disp",
             ).length
           : 0;
-      return `<button data-mode="${x[0]}" class="${st.mode === x[0] ? "on" : ""}">${x[1]}${nW ? ` <span class="cnt" style="background:${nD ? "#1a9b5a" : "#e08a00"}">${nD ? nD + "✓" : nW}</span>` : ""}</button>`;
+      return `<button data-mode="${x[0]}" class="${st.mode === x[0] ? "on" : ""}">${x[1]}${nW ? ` <span class="cnt" style="background:${nD ? "#147645" : "#955b00"}">${nD ? nD + "✓" : nW}</span>` : ""}</button>`;
     })
     .join("")}</div>`;
   if (S.sede === "ALL" && myLoc() === "ALL")
@@ -202,12 +202,12 @@ async function viewReservas(el) {
     body.insertAdjacentHTML(
       "beforebegin",
       `<div class="notice red" style="margin:-4px 0 12px;align-items:flex-start">${ic("alert")}<div style="flex:1"><b>${pend.length} ${pend.length === 1 ? T("reserva sigue ocupando su moto aunque su fecha de recogida ya pasó y no se ha marcado como entregada", "booking still holds its bike although pickup date passed") : T("reservas siguen ocupando su moto aunque su fecha de recogida ya pasó y no se han marcado como entregadas", "bookings still hold their bikes although pickup date passed")}.</b> ${T("Se muestran rayadas en la vista. Márcala como entregada si el cliente ya tiene la moto, o cancélala para liberar la moto.", "Shown striped. Mark delivered or cancel to free the bike.")}
-    <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${pend.map((r) => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border-radius:8px;padding:6px 8px"><a href="javascript:void 0" data-nsv="${r.id}">${plateH(r.data.placa)}</a><b>${esc(r.data.cliente || "")}</b><span class="small muted">${fd(r.data.fRec)} ${esc(r.data.hRec || "")} → ${fd(r.data.fDev)} ${esc(r.data.hDev || "")}${r.data.codigo ? " · " + esc(r.data.codigo) : ""}</span><span style="flex:1"></span>${lvl("reservas") >= 2 ? `<button class="btn sm pri" data-nse="${r.id}">${T("Marcar entregada", "Mark delivered")}</button><button class="btn sm" data-nsc="${r.id}">${T("Cancelar reserva", "Cancel booking")}</button>` : ""}</div>`).join("")}</div></div></div>`,
+    <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${pend.map((r) => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border-radius:8px;padding:6px 8px"><button type="button" class="lk" data-nsv="${r.id}">${plateH(r.data.placa)}</button><b>${esc(r.data.cliente || "")}</b><span class="small muted">${fd(r.data.fRec)} ${esc(r.data.hRec || "")} → ${fd(r.data.fDev)} ${esc(r.data.hDev || "")}${r.data.codigo ? " · " + esc(r.data.codigo) : ""}</span><span style="flex:1"></span>${lvl("reservas") >= 2 ? `<button class="btn sm pri" data-nse="${r.id}">${T("Marcar entregada", "Mark delivered")}</button><button class="btn sm" data-nsc="${r.id}">${T("Cancelar reserva", "Cancel booking")}</button>` : ""}</div>`).join("")}</div></div></div>`,
     );
   if (noShow.length && st.mode !== "list")
     body.insertAdjacentHTML(
       "beforebegin",
-      `<div class="small muted" style="margin:-6px 0 10px">${noShow.length} ${T("reserva(s) confirmada(s) de días anteriores que no se entregaron (no cumplidas) están ocultas de esta vista. Puedes verlas en", "confirmed booking(s) from past days that were never delivered are hidden here. See them in")} <a href="javascript:void 0" data-mode="list">${T("Lista", "List")}</a>.</div>`,
+      `<div class="small muted" style="margin:-6px 0 10px">${noShow.length} ${T("reserva(s) confirmada(s) de días anteriores que no se entregaron (no cumplidas) están ocultas de esta vista. Puedes verlas en", "confirmed booking(s) from past days that were never delivered are hidden here. See them in")} <button type="button" class="lk" data-mode="list">${T("Lista", "List")}</button>.</div>`,
     );
   if (rq || fAny)
     body.insertAdjacentHTML(

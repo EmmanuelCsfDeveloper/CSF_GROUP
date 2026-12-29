@@ -1,3 +1,4 @@
+import { perezosa } from "../../app/perezosas.js";
 import { render } from "../../app/shell.js";
 import { renderFiles } from "../../core/attachments.js";
 import { load, saveRec } from "../../core/data.js";
@@ -25,8 +26,9 @@ import { CT_COLR, ctEst, ctL2 } from "./documentos.js";
 import { ctFicha } from "./ficha.js";
 import { inFicha } from "./inspecciones.js";
 import { ctTot } from "./modulo.js";
-import { ctNuevo } from "./nuevo.js";
 import { closeDrawer, confirmBox, modal } from "../../ui/modal.js";
+
+const ctNuevo = perezosa(() => import("./nuevo.js"), "ctNuevo");
 
 async function motosHistImport() {
   if (!isSuper()) return;

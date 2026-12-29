@@ -17,14 +17,14 @@ const INF_GEST = [
 ];
 
 const INF_GCOL = {
-  "Sin contactar": "#8a8a92",
-  "No contesta": "#e08a00",
-  "Acuerdo de pago": "#2f6fdb",
+  "Sin contactar": "#67676e",
+  "No contesta": "#955b00",
+  "Acuerdo de pago": "#2463ce",
   "Se niega": "#d3121b",
   Extranjero: "#7b3fe4",
-  "En disputa": "#b35c00",
+  "En disputa": "#b04700",
   "Asume la empresa": "#0b0b0b",
-  Pagó: "#1a9b5a",
+  Pagó: "#147645",
 };
 
 const infGest = (d) =>

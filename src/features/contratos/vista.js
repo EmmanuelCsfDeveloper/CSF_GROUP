@@ -1,3 +1,4 @@
+import { perezosa } from "../../app/perezosas.js";
 import { ROUTES } from "../../app/routes.js";
 import { bySede, load, loadMotos, staffName } from "../../core/data.js";
 import { T } from "../../core/i18n.js";
@@ -22,7 +23,6 @@ import { ctFicha } from "./ficha.js";
 import { inFicha, inForm } from "./inspecciones.js";
 import { ctLiquidar } from "./liquidacion.js";
 import { ctTot } from "./modulo.js";
-import { ctNuevo } from "./nuevo.js";
 import {
   ctCambN,
   ctEstPill,
@@ -31,6 +31,8 @@ import {
   ctReporte,
 } from "./recordatorios-y-recibos.js";
 import { csvExport } from "../../ui/list.js";
+
+const ctNuevo = perezosa(() => import("./nuevo.js"), "ctNuevo");
 
 /* ---------- ESPACIO DE TRABAJO ---------- */
 async function viewContratos(el) {
@@ -82,20 +84,20 @@ async function viewContratos(el) {
        "#6b6b72",
        "tab",
      ],
-     [T("Por entregar", "To deliver"), porEnt.length, "#2f6fdb", "lista|ent"],
-     [T("En alquiler", "On rent"), enCurso.length, "#1a9b5a", "lista|curso"],
+     [T("Por entregar", "To deliver"), porEnt.length, "#2463ce", "lista|ent"],
+     [T("En alquiler", "On rent"), enCurso.length, "#147645", "lista|curso"],
      [T("Regresan hoy", "Due today"), hoy.length, "#0b0b0b", "lista|hoy"],
      [T("Atrasados", "Overdue"), venc.length, "#d3121b", "lista|venc"],
      [
        T("Por liquidar / saldo", "To settle / due"),
        liq.length + pend.filter((x) => x.e.cerrado).length,
-       "#e08a00",
+       "#955b00",
        "lista|liq",
      ],
    ]
      .map(
        ([l, n, c, tb]) =>
-         `<div data-goto="${tb}"><div class="n" style="color:${n ? c : "#bbb"}">${n}</div><div class="l"><span class="dot" style="background:${c}"></span>${l}</div></div>`,
+         `<div data-goto="${tb}"><div class="n" style="color:${n ? c : "#737373"}">${n}</div><div class="l"><span class="dot" style="background:${c}"></span>${l}</div></div>`,
      )
      .join("")}</div>
    <div class="nav">${[
@@ -123,7 +125,7 @@ async function viewContratos(el) {
   };
   if (st.tab === "tab") {
     const col = (t, arr, html, emp) =>
-      `<div class="col"><h4><span>${t}</span><span class="muted">${arr.length}</span></h4>${arr.length ? html : `<div class="empty2">${emp}</div>`}</div>`;
+      `<div class="col"><h3><span>${t}</span><span class="muted">${arr.length}</span></h3>${arr.length ? html : `<div class="empty2">${emp}</div>`}</div>`;
     body.innerHTML = `<div class="cols">${col(T("Por entregar", "To deliver"), [...resHoy, ...porEnt], resHoy.map((r) => `<div class="cc" style="border-left-color:#6b6b72;cursor:default"><div class="t">${plateH(r.data.placa)}<span class="small muted">${T("Reserva", "Booking")}</span></div><div class="nm">${esc(r.data.cliente)}</div><div class="mt">${esc(r.data.hRec || "")} → ${fd(r.data.fDev)} ${esc(r.data.hDev || "")}</div>${can ? `<div class="ac"><button class="btn sm pri" data-fromres="${r.id}">${T("Crear contrato", "Create contract")}</button></div>` : ""}</div>`).join("") + porEnt.map((x) => card(x, canI ? `<button class="btn sm dark" data-qins="Salida|${x.r.id}">${T("Inspección y entrega", "Inspect & deliver")}</button>` : "")).join(""), T("Nada pendiente por entregar", "Nothing to deliver"))}
       ${col(
         T("En alquiler", "On rent"),
