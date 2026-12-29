@@ -5,19 +5,18 @@ import { isSuper, lvl } from "../../core/permissions.js";
 import { S } from "../../core/state.js";
 import {
   $,
-  MES,
-  MON,
+  addD,
   curYM,
   debounce,
   esc,
   fd,
   fmtN,
-  iso,
   money,
   monthName,
   norm,
   num,
   sedeN,
+  today,
 } from "../../core/utils.js";
 import { statusPill } from "../../domain/pagos.js";
 import { rcFixStock } from "./correccion-unidades.js";
@@ -39,7 +38,17 @@ import { rcLoc, rcTransfer } from "./traslados.js";
 import { rcUnit } from "./unidad.js";
 import { showDetail } from "../../ui/detail.js";
 import { openForm } from "../../ui/form.js";
+import {
+  AZUL,
+  columnas,
+  ejeMes,
+  mesesHasta,
+  ponerGraficas,
+  promedio,
+  ranking,
+} from "../../ui/graficas.js";
 import { csvExport } from "../../ui/list.js";
+import { reposicion } from "./reposicion.js";
 import { modal } from "../../ui/modal.js";
 import { msIs, msOpt } from "../../ui/multi-select.js";
 
@@ -112,19 +121,47 @@ async function viewRevcore(el) {
     const tot = sold.reduce((s, u) => s + rcValor(u.data.venta), 0),
       totM = sm.reduce((s, u) => s + rcValor(u.data.venta), 0);
     let b = `<div class="grid g4" style="margin-bottom:10px"><div class="card kpi"><div class="l">${T("Unidades disponibles", "Units available")}</div><div class="v">${disp.length}</div><div class="s">${T("A precio de venta", "At list price")}: ${money(vDisp)}${cc ? ` · ${T("costo", "cost")} ${money(cDisp)}` : ""}</div></div><div class="card kpi"><div class="l">${T("Vendidas este mes", "Sold this month")}</div><div class="v">${sm.length}</div><div class="s">${money(totM)}${cc ? ` · ${T("utilidad", "profit")} ${money(sm.reduce((s, u) => s + rcUtil(u), 0))}` : ""}</div></div><div class="card kpi"><div class="l">${T("Ventas totales", "Total sales")}</div><div class="v">${money(tot)}</div><div class="s">${sold.length} ${T("unidades", "units")}${cc ? ` · ${T("utilidad", "profit")} ${money(sold.reduce((s, u) => s + rcUtil(u), 0))}` : ""}</div></div><div class="card kpi"><div class="l">${T("Clientes", "Customers")}</div><div class="v">${new Set(sold.map((u) => u.data.venta.doc || norm(u.data.venta.cliente))).size}</div><div class="s">${units.filter((u) => u.data.estado === "Uso interno").length} ${T("en uso interno", "in internal use")} · ${units.filter((u) => u.data.estado === "Reservada").length} ${T("reservadas", "reserved")}</div></div></div>`;
-    const months = [...Array(6)].map((_, i) => {
-      const d = new Date();
-      d.setDate(1);
-      d.setMonth(d.getMonth() - 5 + i);
-      return iso(d).slice(0, 7);
+    const pts = mesesHasta(ym, 12).map((m, i) => {
+      const L = sold.filter((u) => String(u.data.venta.fecha).startsWith(m)),
+        v = L.reduce((s, u) => s + rcValor(u.data.venta), 0);
+      return {
+        ...ejeMes(m, i),
+        v: [v],
+        tip: `${monthName(m)}\n${T("Ventas", "Sales")}: ${money(v)}\n${L.length} ${T("unidad(es)", "unit(s)")}${cc ? `\n${T("Utilidad", "Profit")}: ${money(L.reduce((s, u) => s + rcUtil(u), 0))}` : ""}`,
+      };
     });
-    const mv = months.map((m) =>
-      sold
-        .filter((u) => String(u.data.venta.fecha).startsWith(m))
-        .reduce((s, u) => s + rcValor(u.data.venta), 0),
+    const prom = promedio(pts);
+    const desde = addD(today(), -89);
+    const rep = reposicion(
+      arts.map((a) => ({
+        id: a.id,
+        nombre: a.data.nombre,
+        disp: units.filter(
+          (u) => u.ref === a.id && u.data.estado === "Disponible",
+        ).length,
+        vend: sold.filter(
+          (u) => u.ref === a.id && String(u.data.venta.fecha) >= desde,
+        ).length,
+        precio: num(a.data.precio),
+      })),
     );
-    const mx = Math.max(1, ...mv);
-    b += `<div class="grid g2" style="align-items:start;margin-bottom:10px"><div class="card pad"><h3 style="margin-bottom:6px">${T("Ventas de los últimos 6 meses", "Sales, last 6 months")}</h3><div class="chart">${months.map((m, i) => `<div class="col" title="${monthName(m)}: ${money(mv[i])}"><i class="r" style="height:${(mv[i] / mx) * 100}%"></i></div>`).join("")}</div><div class="chart-l">${months.map((m, i) => `<span>${(S.lang === "en" ? MON : MES)[+m.slice(5) - 1].slice(0, 3)}<br><b>${mv[i] ? Math.round(mv[i] / 1e5) / 10 + "M" : "0"}</b></span>`).join("")}</div></div>
+    const parado = rep.quietos.reduce((s, x) => s + x.disp * x.precio, 0);
+    ponerGraficas();
+    b += `<div class="grid g2" style="align-items:start;margin-bottom:10px"><div class="card pad"><h3 style="margin-bottom:8px">${T("Ventas de los últimos 12 meses", "Sales, last 12 months")}</h3>${columnas(pts, { series: [{ n: T("Ventas", "Sales"), c: AZUL }], ref: prom ? { v: prom, n: T("Promedio mensual", "Monthly average") } : null })}</div>
+      <div class="card pad"><h3>${T("Qué reponer primero", "What to restock first")}</h3><p class="gx-lee">${T("Unidades vendidas en los últimos 90 días y para cuánto alcanza lo disponible a ese ritmo.", "Units sold in the last 90 days and how long the available stock lasts at that pace.")}${rep.quietos.length ? ` ${T("Sin ventas en 90 días y con existencias", "In stock with no sales in 90 days")}: <b>${rep.quietos.length} ${T("artículo(s)", "item(s)")}</b> (${money(parado)}).` : ""}</p>${ranking(
+        rep.mueven.map((x) => ({
+          k: x.id,
+          t: `${esc(x.nombre)} ${x.urge ? `<span class="pill ${x.disp ? "amber" : "red"}">${x.disp ? T("reponer", "restock") : T("agotado", "out")}</span>` : ""}<br><small>${x.disp ? `${T("Quedan", "Left")} ${x.disp} · ${T("alcanza para", "lasts")} ${x.meses < 1 ? `${Math.round(x.meses * 30)} ${T("días", "days")}` : `${fmtN(Math.round(x.meses * 10) / 10)} ${x.meses < 1.05 ? T("mes", "month") : T("meses", "months")}`}` : T("No queda ninguna disponible", "None available")}</small>`,
+          v: x.vend,
+        })),
+        {
+          attr: "art",
+          max: 6,
+          parte: false,
+          fmt: (v) => `${fmtN(v)} ${T("vend.", "sold")}`,
+        },
+      )}</div></div>
+      <div class="grid" style="margin-bottom:10px">
       <div class="card pad"><h3 style="margin-bottom:8px">${T("Últimas ventas", "Latest sales")}</h3>${
         sold
           .slice()
@@ -529,8 +566,8 @@ async function viewRevcore(el) {
       return openForm("revcore", null, { preset: { kind: "item" } });
     if (e.target.closest("[data-in]")) return rcReceive();
     if (e.target.closest("[data-sell]")) return rcSell();
-    const a = e.target.closest("tr[data-a]");
-    if (a) return showDetail("revcore", rcArt(a.dataset.a));
+    const a = e.target.closest("tr[data-a], button[data-art]");
+    if (a) return showDetail("revcore", rcArt(a.dataset.a || a.dataset.art));
     const u = e.target.closest("[data-u]");
     if (u && !e.target.closest(".ov")) return rcUnit(u.dataset.u);
   };

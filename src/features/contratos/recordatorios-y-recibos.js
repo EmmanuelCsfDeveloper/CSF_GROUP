@@ -37,7 +37,18 @@ import {
   unaVez,
 } from "../../core/utils.js";
 import { CT_COLR, ctL2 } from "./documentos.js";
+import { edadCartera, tramoEdad } from "./cartera.js";
 import { ctFicha } from "./ficha.js";
+import {
+  AZUL,
+  ROJO,
+  columnas,
+  ejeMes,
+  finVentana,
+  mesesHasta,
+  ponerGraficas,
+  ranking,
+} from "../../ui/graficas.js";
 import { CT_EMP, ctDT, ctLbl, ctNow, ctTot } from "./modulo.js";
 import { viewContratos } from "./vista.js";
 import { espWa } from "../reservas/lista-espera.js";
@@ -383,25 +394,74 @@ function ctReporte(host, all) {
     moto: (x) => x.r.data.placa,
     sede: (x) => sedeN(x.r.sede),
   };
-  const bars = (title, arr, fmt, gid) => {
-    const mx = Math.max(1, ...arr.map((x) => x[1].v));
-    return `<div class="card pad"><h3 style="margin-bottom:8px">${title}</h3>${
-      arr
-        .slice(0, 10)
-        .map(
-          ([k, x]) =>
-            `<div class="ctrg" data-rg="${gid}" data-rgk="${esc(k)}" title="${T("Ver los contratos", "See contracts")}" style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${fmt ? fmt(k) : esc(k)} <span class="muted small">· ${x.n}</span></span><b>${money(x.v)}</b></div><div style="height:7px;background:#eee;border-radius:4px;margin-top:3px"><div style="height:7px;width:${(x.v / mx) * 100}%;background:#c40000;border-radius:4px"></div></div></div>`,
-        )
-        .join("") || '<p class="muted small">—</p>'
-    }</div>`;
-  };
+  const bars = (title, arr, fmt, gid) =>
+    `<div class="card pad"><h3 style="margin-bottom:8px">${title}</h3>${ranking(
+      arr.map(([k, x]) => ({
+        k,
+        t: `${fmt ? fmt(k) : esc(k)} <small>· ${x.n}</small>`,
+        v: x.v,
+      })),
+      { attr: `rg="${gid}" data-rgk` },
+    )}</div>`;
+  const fin12 = finVentana(ym);
+  const pts = mesesHasta(fin12, 12).map((m, i) => {
+    const X = all.filter(
+      (x) =>
+        x.e.k !== "Anulado" && String(x.r.data.fSalida || "").startsWith(m),
+    );
+    const falta = X.reduce((s, x) => s + Math.max(0, x.t.saldo), 0),
+      cob = X.reduce((s, x) => s + Math.min(x.t.pag, x.t.total), 0);
+    return {
+      ...ejeMes(m, i),
+      on: m === ym,
+      v: [cob, falta],
+      tip: `${monthName(m)} · ${X.length} ${T("contrato(s)", "contract(s)")}\n${T("Contratado", "Contracted")}: ${money(cob + falta)}\n${T("Cobrado", "Collected")}: ${money(cob)}\n${T("Por cobrar", "Outstanding")}: ${money(falta)}`,
+    };
+  });
   const cartera = all
     .filter((x) => x.e.k !== "Anulado" && x.t.saldo > 0.5)
     .sort((a, b) => b.t.saldo - a.t.saldo);
+  const deuda = cartera.reduce((s, x) => s + x.t.saldo, 0);
+  const edad = edadCartera(
+    cartera.map((x) => ({
+      dias: Math.max(0, diffD(x.r.data.fSalida, today())),
+      v: x.t.saldo,
+    })),
+  );
+  const vieja = edad.slice(2).reduce((s, x) => s + x.v, 0);
+  const verC = cartera.filter(
+    (x) =>
+      st.edad == null ||
+      tramoEdad(Math.max(0, diffD(x.r.data.fSalida, today()))) === +st.edad,
+  );
+  ponerGraficas();
   host.innerHTML = `<div class="toolbar"><button class="btn sm" data-rm="-1">‹</button><input type="month" data-rym value="${ym}"><button class="btn sm" data-rm="1">›</button><span class="small muted">${T("Contratos con salida en", "Contracts starting in")} ${esc(monthName(ym))}</span></div>
   <div class="grid g4 ctrk" style="margin-bottom:10px"><div class="card kpi" data-rk="all" title="${T("Ver los contratos", "See contracts")}"><div class="l">${T("Contratos del mes", "Contracts")}</div><div class="v">${L.length}</div><div class="s">${cerr.length} ${T("cerrados", "closed")}</div></div><div class="card kpi" data-rk="tot" title="${T("Ver el detalle del valor", "See detail")}"><div class="l">${T("Valor contratado", "Contracted")}</div><div class="v">${money(tot)}</div><div class="s">${T("Ticket promedio", "Avg ticket")} ${money(L.length ? tot / L.length : 0)}</div></div><div class="card kpi" data-rk="pag" title="${T("Ver los pagos y sus registros de venta", "See payments")}"><div class="l">${T("Cobrado", "Collected")}</div><div class="v" style="color:var(--green)">${money(pag)}</div><div class="s">${T("Pendiente", "Pending")} ${money(Math.max(0, tot - pag))}</div></div><div class="card kpi ${late.length ? "hot" : ""}" data-rk="late" title="${T("Ver las devoluciones tarde", "See late returns")}"><div class="l">${T("Devoluciones tarde", "Late returns")}</div><div class="v">${cerr.length ? Math.round((late.length / cerr.length) * 100) : 0}%</div><div class="s">${late.length} ${T("de", "of")} ${cerr.length} · ${T("duración prom.", "avg length")} ${dur.length ? fmtN(Math.round((dur.reduce((a, b) => a + b, 0) / dur.length) * 10) / 10) : 0} ${T("días", "days")}</div></div></div>
-  <div class="grid g3" style="margin-bottom:10px;align-items:start">${bars(T("Por asesor", "By advisor"), grp(GRP.ase), null, "ase")}${bars(T("Motos más alquiladas", "Top bikes"), grp(GRP.moto), (k) => plateH(k), "moto")}${bars(T("Por sede", "By location"), grp(GRP.sede), null, "sede")}</div>
-  <div class="card pad"><h3 style="margin-bottom:8px">${T("Cartera: contratos con saldo pendiente", "Receivables")} <span class="small muted" style="font-weight:500">· ${cartera.length} · ${money(cartera.reduce((s, x) => s + x.t.saldo, 0))}</span></h3>${cartera.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>${T("Contrato", "Contract")}</th><th>${T("Cliente", "Customer")}</th><th>${T("Moto", "Bike")}</th><th>${T("Estado", "Status")}</th><th class="num">${T("Días desde la salida", "Days since out")}</th><th class="num">${T("Saldo", "Balance")}</th><th></th></tr></thead><tbody>${cartera.map((x) => `<tr data-ct="${x.r.id}"><td><b>${esc(x.r.data.numero)}</b></td><td>${esc(x.r.data.cliente)}<div class="small muted">${esc(x.r.data.cel || "")}</div></td><td>${plateH(x.r.data.placa)}</td><td><span class="pill ${x.e.c}">${ctLbl(x.e.k)}</span></td><td class="num">${Math.max(0, diffD(x.r.data.fSalida, today()))}</td><td class="num r b">${money(x.t.saldo)}</td><td>${x.r.data.cel ? `<button class="btn sm" data-rem="${x.r.id}|saldo">WhatsApp</button>` : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted small">${T("No hay saldos pendientes.", "No pending balances.")}</p>`}</div>`;
+  <div class="card pad" style="margin-bottom:10px"><h3>${T("Contratado por mes: cobrado y por cobrar", "Contracted by month: collected and outstanding")}</h3><p class="gx-lee">${T("La columna completa es lo contratado. Toca un mes para verlo en detalle.", "The full column is the contracted amount. Tap a month for details.")}</p>${columnas(
+    pts,
+    {
+      series: [
+        { n: T("Cobrado", "Collected"), c: AZUL },
+        { n: T("Por cobrar", "Outstanding"), c: ROJO },
+      ],
+      apilado: 1,
+      attr: "rmes",
+    },
+  )}</div>
+  <div class="grid g3" style="margin-bottom:10px;align-items:start">${bars(T("Por asesor", "By advisor"), grp(GRP.ase), null, "ase")}${bars(T("Motos que más facturan", "Top billing bikes"), grp(GRP.moto), (k) => plateH(k), "moto")}${bars(T("Por sede", "By location"), grp(GRP.sede), null, "sede")}</div>
+  <div class="card pad"><h3 style="margin-bottom:8px">${T("Cartera: contratos con saldo pendiente", "Receivables")} <span class="small muted" style="font-weight:500">· ${cartera.length} · ${money(deuda)}</span></h3>${
+    cartera.length
+      ? `<p class="gx-lee">${T("Días desde la salida de la moto. Entre más antigua la deuda, más difícil es cobrarla.", "Days since the bike went out. The older the debt, the harder to collect.")} ${T("Con más de 30 días", "Over 30 days")}: <b>${money(vieja)}</b> (${Math.round((vieja / deuda) * 100)}%). ${T("Toca un tramo para ver solo esos contratos.", "Tap a range to see only those contracts.")}</p><div style="max-width:640px;margin-bottom:12px">${ranking(
+          edad.map((x, i) => ({
+            k: i,
+            t: `${x.t} <small>· ${x.n}</small>`,
+            v: x.v,
+            on: String(st.edad) === String(i),
+          })),
+          { attr: "redad", c: ROJO },
+        )}</div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>${T("Contrato", "Contract")}</th><th>${T("Cliente", "Customer")}</th><th>${T("Moto", "Bike")}</th><th>${T("Estado", "Status")}</th><th class="num">${T("Días desde la salida", "Days since out")}</th><th class="num">${T("Saldo", "Balance")}</th><th></th></tr></thead><tbody>${verC.map((x) => `<tr data-ct="${x.r.id}"><td><b>${esc(x.r.data.numero)}</b></td><td>${esc(x.r.data.cliente)}<div class="small muted">${esc(x.r.data.cel || "")}</div></td><td>${plateH(x.r.data.placa)}</td><td><span class="pill ${x.e.c}">${ctLbl(x.e.k)}</span></td><td class="num">${Math.max(0, diffD(x.r.data.fSalida, today()))}</td><td class="num r b">${money(x.t.saldo)}</td><td>${x.r.data.cel ? `<button class="btn sm" data-rem="${x.r.id}|saldo">WhatsApp</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`
+      : `<p class="muted small">${T("No hay saldos pendientes.", "No pending balances.")}</p>`
+  }</div>`;
   host.onchange = (e) => {
     if (e.target.matches("[data-rym]")) {
       st.ym = e.target.value || curYM();
@@ -416,6 +476,21 @@ function ctReporte(host, all) {
       d.setMonth(d.getMonth() + +b.dataset.rm);
       st.ym = iso(d).slice(0, 7);
       return ctReporte(host, all);
+    }
+    const me = e.target.closest("[data-rmes]");
+    if (me) {
+      e.stopPropagation();
+      st.ym = me.dataset.rmes;
+      ctReporte(host, all);
+      return $(`[data-rmes="${st.ym}"]`, host)?.focus();
+    }
+    const ed = e.target.closest("[data-redad]");
+    if (ed) {
+      e.stopPropagation();
+      const v = ed.dataset.redad;
+      st.edad = st.edad === v ? null : v;
+      ctReporte(host, all);
+      return $(`[data-redad="${v}"]`, host)?.focus();
     }
     const mn = monthName(ym);
     const k = e.target.closest("[data-rk]");

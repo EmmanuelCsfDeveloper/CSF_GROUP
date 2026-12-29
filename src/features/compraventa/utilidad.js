@@ -4,17 +4,24 @@ import { S } from "../../core/state.js";
 import { SB } from "../../core/supabase.js";
 import {
   $,
-  MES,
-  MON,
+  curYM,
   esc,
   fd,
   fmtN,
-  iso,
   money,
   monthName,
   num,
   plateH,
 } from "../../core/utils.js";
+import {
+  VERDE,
+  columnas,
+  ejeMes,
+  mesesHasta,
+  ponerGraficas,
+  promedio,
+  ranking,
+} from "../../ui/graficas.js";
 
 /* ===== Compraventa: utilidad de la moto vendida ===== */
 const cvCanFin = () => isSuper() || lvl("motos_priv") >= 1;
@@ -98,31 +105,47 @@ async function cvSoldReport(rows, host) {
     .sort((a, b) => b.f.localeCompare(a.f));
   const S1 = (f) => list.reduce((s, x) => s + f(x), 0);
   const best = list.slice().sort((a, b) => b.u.uTotal - a.u.uTotal)[0];
-  const months = {};
-  for (const x of list) {
-    const k = x.f.slice(0, 7);
-    if (!k) continue;
-    months[k] = months[k] || { n: 0, v: 0, u: 0 };
-    months[k].n++;
-    months[k].v += x.u.venta;
-    months[k].u += x.u.uTotal;
-  }
-  const mk = st.y
-    ? [...Array(12)].map((_, i) => `${st.y}-${String(i + 1).padStart(2, "0")}`)
-    : [...Array(12)].map((_, i) => {
-        const d = new Date();
-        d.setDate(1);
-        d.setMonth(d.getMonth() - 11 + i);
-        return iso(d).slice(0, 7);
-      });
-  mk.forEach((k) => {
-    months[k] = months[k] || { n: 0, v: 0, u: 0 };
+  const mk = mesesHasta(st.y ? `${st.y}-12` : curYM(), 12);
+  const pts = mk.map((k, i) => {
+    const L = list.filter((x) => x.f.startsWith(k)),
+      u = L.reduce((s, x) => s + x.u.uTotal, 0);
+    return {
+      ...ejeMes(k, i),
+      futuro: k > curYM(),
+      v: [u],
+      tip: `${monthName(k)}\n${T("Utilidad", "Profit")}: ${money(u)}\n${L.length} ${T("moto(s) vendida(s)", "bike(s) sold")} · ${money(L.reduce((s, x) => s + x.u.venta, 0))}`,
+    };
   });
-  const mx = Math.max(1, ...mk.map((k) => Math.abs(months[k].u)));
+  const prom = promedio(pts);
+  /* Modelos por lo que deja cada moto en promedio: es lo que orienta la próxima compra */
+  /* Sin valor de compra la utilidad es todo el precio de venta: no sirve para comparar modelos.
+     En consignación es normal que no haya compra. */
+  const falta = (x) =>
+    x.u.sinCompra && (x.r.data.origen !== "Consignación" || x.r.data.motoId);
+  const mod = {};
+  for (const x of list.filter((x) => !falta(x))) {
+    const k = String(x.r.data.modelo || "").trim() || "—";
+    (mod[k] = mod[k] || []).push(x);
+  }
+  const modelos = Object.entries(mod)
+    .map(([k, L]) => {
+      const n = L.length,
+        roi = L.filter((x) => x.u.roi != null);
+      return {
+        k,
+        t: `${esc(k)} <small>· ${n} ${n === 1 ? T("moto", "bike") : T("motos", "bikes")}${roi.length ? ` · ${T("rentab.", "ROI")} ${fmtN(Math.round(roi.reduce((s, x) => s + x.u.roi, 0) / roi.length) || 0)}%` : ""}</small>`,
+        v: Math.round(L.reduce((s, x) => s + x.u.uTotal, 0) / n),
+      };
+    })
+    .sort((a, b) => b.v - a.v);
+  const sinC = list.filter(falta).length,
+    perd = list.filter((x) => x.u.uTotal < 0).length;
+  ponerGraficas();
   let h = `<div class="toolbar" style="margin-bottom:10px"><b style="font:700 15px var(--fd);letter-spacing:.3px">${T("Informe de motos vendidas", "Sold bikes report")}</b><select data-cvy><option value="">${T("Todo el historial", "All time")}</option>${years.map((y) => `<option ${st.y === y ? "selected" : ""}>${y}</option>`).join("")}</select><div class="sp"></div><span class="small muted">${T("Solo visible para super administradores", "Visible to super admins only")}</span></div>
   <div class="grid g4" style="margin-bottom:10px"><div class="card kpi"><div class="l">${T("Motos vendidas", "Bikes sold")}</div><div class="v">${list.length}</div><div class="s">${T("Vendido", "Sold")} ${money(S1((x) => x.u.venta))}</div></div><div class="card kpi"><div class="l">${T("Utilidad total", "Total profit")}</div><div class="v" style="color:${S1((x) => x.u.uTotal) < 0 ? "var(--red)" : "var(--green)"}">${money(S1((x) => x.u.uTotal))}</div><div class="s">${T("Resultado de venta", "Sale result")} ${money(S1((x) => x.u.uVenta))}</div></div><div class="card kpi"><div class="l">${T("Utilidad promedio por moto", "Average profit per bike")}</div><div class="v">${money(list.length ? S1((x) => x.u.uTotal) / list.length : 0)}</div><div class="s">${T("Alquiler generado", "Rental income")} ${money(S1((x) => x.u.alquiler))}</div></div><div class="card kpi"><div class="l">${T("Moto con mayor utilidad", "Most profitable bike")}</div><div class="v" style="font-size:20px">${best ? plateH(best.r.data.placa) : "—"}</div><div class="s">${best ? `${esc(best.r.data.modelo || "")} · <b>${money(best.u.uTotal)}</b>` : ""}</div></div></div>`;
   if (list.length)
-    h += `<div class="card pad" style="margin-bottom:10px"><h3 style="margin-bottom:6px">${T("Utilidad por mes", "Profit by month")}</h3><div class="chart">${mk.map((k) => `<div class="col" title="${monthName(k)}: ${months[k].n} ${T("motos", "bikes")} · ${T("utilidad", "profit")} ${money(months[k].u)}"><i class="${months[k].u < 0 ? "r" : ""}" style="height:${(Math.abs(months[k].u) / mx) * 100}%;background:${months[k].u < 0 ? "var(--red)" : "var(--green)"}"></i></div>`).join("")}</div><div class="chart-l">${mk.map((k) => `<span>${(S.lang === "en" ? MON : MES)[+k.slice(5) - 1].slice(0, 3)} ${k.slice(2, 4)}<br>${months[k].n ? `<b>${months[k].n}</b> · ${Math.round(months[k].u / 1e5) / 10}M` : "·"}</span>`).join("")}</div></div>`;
+    h += `<div class="grid g2" style="margin-bottom:10px;align-items:start"><div class="card pad"><h3>${T("Utilidad por mes", "Profit by month")}</h3><p class="gx-lee">${st.y || T("Últimos 12 meses", "Last 12 months")}. ${perd ? `${T("Vendidas con pérdida", "Sold at a loss")}: <b>${perd} ${T("de", "of")} ${list.length}</b>.` : T("Ninguna moto se vendió con pérdida.", "No bike was sold at a loss.")}${sinC ? ` <b>${sinC}</b> ${T("sin valor de compra registrado: su utilidad real es menor y no entran en la comparación de modelos.", "without purchase price: their real profit is lower and they are not in the model comparison.")}` : ""}</p>${columnas(pts, { series: [{ n: T("Utilidad", "Profit"), c: VERDE }], signo: 1, ref: prom ? { v: prom, n: T("Promedio mensual", "Monthly average") } : null })}</div>
+    <div class="card pad"><h3>${T("Qué modelos dejan más", "Most profitable models")}</h3><p class="gx-lee">${T("Utilidad promedio por moto vendida. Con una sola venta, tómalo como indicio.", "Average profit per bike sold. With a single sale, treat it as a hint.")}${modelos.length > 9 ? ` ${T("Se muestran los 6 mejores y los 3 más bajos de", "Showing the best 6 and lowest 3 of")} ${modelos.length}.` : ""}</p>${ranking(modelos.length > 9 ? modelos.slice(0, 6).concat(modelos.slice(-3)) : modelos, { signo: 1, parte: false, max: 9 })}</div></div>`;
   h += list.length
     ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>${T("Fecha", "Date")}</th><th>${T("Moto", "Bike")}</th><th>${T("Comprador", "Buyer")}</th><th class="num">${T("Venta", "Sale")}</th><th class="num">${T("Compra", "Purchase")}</th><th class="num">${T("Traspaso", "Transfer")}</th><th class="num">${T("Alquiler", "Rental")}</th><th class="num">${T("Gastos HV", "Costs")}</th><th class="num">${T("Utilidad total", "Total profit")}</th><th class="num">${T("Rentab.", "ROI")}</th></tr></thead><tbody>${list.map((x) => `<tr data-id="${x.r.id}"><td class="nw">${fd(x.f)}</td><td>${plateH(x.r.data.placa)} <span class="small">${esc(x.r.data.modelo || "")}</span></td><td class="small">${esc((x.r.data.venta || {}).comprador || "")}</td><td class="num">${money(x.u.venta)}</td><td class="num">${x.u.sinCompra ? `<span class="pill amber">${T("falta", "missing")}</span>` : money(x.u.compra)}</td><td class="num">${x.u.traspaso ? money(x.u.traspaso) : ""}</td><td class="num" style="color:var(--green)">${money(x.u.alquiler)}</td><td class="num">${money(x.u.gastos)}</td><td class="num"><b style="color:${x.u.uTotal < 0 ? "var(--red)" : "var(--green)"}">${money(x.u.uTotal)}</b></td><td class="num small">${x.u.roi != null ? fmtN(Math.round(x.u.roi)) + "%" : ""}</td></tr>`).join("")}</tbody><tfoot><tr><td colspan="3">${T("Total", "Total")} (${list.length})</td><td class="num">${money(S1((x) => x.u.venta))}</td><td class="num">${money(S1((x) => x.u.compra))}</td><td class="num">${money(S1((x) => x.u.traspaso))}</td><td class="num">${money(S1((x) => x.u.alquiler))}</td><td class="num">${money(S1((x) => x.u.gastos))}</td><td class="num">${money(S1((x) => x.u.uTotal))}</td><td></td></tr></tfoot></table></div>`
     : `<div class="card empty">${T("Sin motos vendidas en este periodo.", "No bikes sold in this period.")}</div>`;

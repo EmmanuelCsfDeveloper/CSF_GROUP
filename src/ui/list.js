@@ -275,6 +275,7 @@ function listView(mod, el, o = {}) {
     h += `<button class="btn pri" data-new>${ic("plus", 16)} ${esc(L(M.newL || ["Nuevo", "New"]))}</button>`;
   h += "</div>";
   if (M.periodPro && M.periodSum) h += lvPeriodPanel(mod, M, st, rows, perBase);
+  if (o.graficas) h += o.graficas({ st, rows, base: perBase || all });
   if (o.above) h += o.above(rows);
   if (!rows.length)
     h += `<div class="card empty"><h3>${T("Sin registros", "No records")}</h3><p style="margin:0">${lvl(mod) >= 2 && !M.noNew ? T("Crea el primero con el botón “Nuevo”.", "Create the first one with “New”.") : T("No hay información para mostrar con estos filtros.", "Nothing to show with these filters.")}</p></div>`;
@@ -322,6 +323,7 @@ function listView(mod, el, o = {}) {
     }, 250);
   }
   el.onclick = (e) => {
+    if (o.clic && o.clic(e, st)) return rer();
     const t = e.target.closest("[data-tab]");
     if (t) {
       st.tab = t.dataset.tab;

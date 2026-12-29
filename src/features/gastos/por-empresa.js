@@ -6,6 +6,7 @@ import { MODS } from "../../core/registro.js";
 import { S } from "../../core/state.js";
 import { $, $$, curYM, esc, money, num, toast } from "../../core/utils.js";
 import { listView } from "../../ui/list.js";
+import { gastosClic, gastosGraficas } from "./graficas.js";
 
 /* ===== Costos y gastos por empresa (CSF Rentals, CSF Software…) =====
    Cada gasto guarda data.empresa (vacío = CSF Rentals). El permiso por empresa lo valida también la base de datos (gasto_emp_ok). */
@@ -123,6 +124,8 @@ async function viewGastosEmp(el) {
   );
   listView("gastos", $("[data-gl]", el), {
     rows: (S.cache.gastos || []).filter((r) => gEmp(r.data) === cur),
+    graficas: gastosGraficas,
+    clic: gastosClic,
   });
 }
 

@@ -31,7 +31,19 @@ import { ACT_MOD } from "../inicio/actividad.js";
 import { finMonths, finShift } from "./calculo-base.js";
 import { FIN_START, finAgg2, finLoad2 } from "./calculo.js";
 import { showDetail } from "../../ui/detail.js";
+import {
+  AZUL,
+  ROJO,
+  VERDE,
+  columnas,
+  ejeMes,
+  mesesHasta,
+  ponerGraficas,
+  promedio,
+  ranking,
+} from "../../ui/graficas.js";
 import { csvExport } from "../../ui/list.js";
+import { queMovio } from "./que-movio.js";
 import { confirmBox, modal } from "../../ui/modal.js";
 
 const finMlabel = (m) => {
@@ -150,31 +162,68 @@ async function viewReportes(el) {
      .join("")}</div></div><div class="body" data-frep>`;
   const kpis = (X, PX) =>
     `<div class="kpis"><div><div class="kv2">${money(X.tI)}</div><div class="kl">${T("Ingresos totales", "Total income")}</div><div class="ks">${vs(X.tI, PX.tI)}</div></div><div><div class="kv2">${money(X.tC)}</div><div class="kl">${T("Costos operativos", "Operating costs")}</div><div class="ks">${vs(X.tC, PX.tC, true)}</div></div><div><div class="kv2" style="color:${col(X.op)}">${money(X.op)}</div><div class="kl">${T("Resultado operativo", "Operating result")}</div><div class="ks">${T("Margen", "Margin")} ${pctS(X.op, X.tI)}</div></div><div><div class="kv2" style="color:#b04700">${money(X.tInv)}</div><div class="kl">${T("Inversión no recurrente", "Non-recurring investment")}</div><div class="ks muted">${T("No afecta el resultado operativo", "Excluded from operating result")}</div></div></div>`;
-  const hbars = (obj, colors, base) => {
-    const ar = Object.entries(obj)
-      .filter((x) => x[1])
-      .sort((a, b) => b[1] - a[1]);
-    const t = base || ar.reduce((s, x) => s + x[1], 0) || 1;
-    const mx = Math.max(1, ...ar.map((x) => x[1]));
-    const C = colors || [
-      "#c40000",
-      "#0b0b0b",
-      "#b04700",
-      "#2456d6",
-      "#666",
-      "#1a7f45",
-      "#8a2be2",
-      "#999",
-    ];
-    return (
-      ar
-        .map(
-          ([k, v], i) =>
-            `<div class="hb"><span>${esc(k)}</span><div class="tr"><i style="width:${(v / mx) * 100}%;background:${C[i % C.length]}"></i></div><b class="n">${money(v)} · ${fmtN(pct(v, t))}%</b></div>`,
-        )
-        .join("") || `<p class="muted small">—</p>`
+  const hbars = (obj, antes) =>
+    ranking(
+      Object.entries(obj)
+        .filter((x) => x[1])
+        .sort((a, b) => b[1] - a[1])
+        .map(([k, v]) => ({
+          k,
+          t: esc(k),
+          v,
+          antes: antes ? antes[k] || 0 : null,
+        })),
+      { max: 10 },
     );
+  /* Ingresos contra costos y, aparte, lo que quedó. Sin sede: el consolidado. */
+  const tendencia = (ms, sede) => {
+    const X = ms.map((m) => finAgg2(E, [m], sede));
+    const on = (m) => months.includes(m) && ms.length > months.length;
+    const dos = ms.map((m, i) => ({
+      ...ejeMes(m, i),
+      on: on(m),
+      v: [X[i].tI, X[i].tC],
+      tip: `${monthName(m)}\n${T("Ingresos", "Income")}: ${money(X[i].tI)}\n${T("Costos", "Costs")}: ${money(X[i].tC)}\n${T("Resultado", "Result")}: ${money(X[i].op)}`,
+    }));
+    const res = dos.map((p, i) => ({
+      ...p,
+      v: [X[i].op],
+      tip: `${monthName(p.k)}\n${T("Resultado", "Result")}: ${money(X[i].op)}\n${T("Margen", "Margin")}: ${pctS(X[i].op, X[i].tI)}`,
+    }));
+    const cerr = res.filter((p, i) => !p.parcial && (X[i].tI || X[i].tC)),
+      perd = cerr.filter((p) => p.v[0] < 0),
+      prom = promedio(res);
+    return `<div class="sec2"><div class="h2">${T("Ingresos y costos operativos por mes", "Income and operating costs by month")}</div><div class="fsub">${T("Cuando la columna roja supera a la azul, el mes cerró en pérdida.", "When the red column is taller than the blue one, the month closed at a loss.")}</div>${columnas(
+      dos,
+      {
+        series: [
+          { n: T("Ingresos", "Income"), c: AZUL },
+          { n: T("Costos operativos", "Operating costs"), c: ROJO },
+        ],
+      },
+    )}</div>
+    <div class="sec2"><div class="h2">${T("Resultado operativo por mes", "Operating result by month")}</div><div class="fsub">${cerr.length ? `${T("Meses en pérdida", "Months at a loss")}: <b>${perd.length} ${T("de", "of")} ${cerr.length}</b>${perd.length ? ` (${perd.map((p) => finMlabel(p.k)).join(", ")})` : ""}.` : ""}</div>${columnas(res, { series: [{ n: T("Resultado", "Result"), c: VERDE }], signo: 1, alto: 150, ref: prom ? { v: prom, n: T("Promedio mensual", "Monthly average") } : null })}</div>`;
   };
+  const doce = mesesHasta(months[months.length - 1] || curM, 12).filter(
+    (m) => m >= FIN_START,
+  );
+  /* Qué conceptos explican la diferencia con el periodo de comparación */
+  const movio = (X, PX) => {
+    if (!PX.tI && !PX.tC) return "";
+    const L = queMovio(X, PX);
+    if (!L.length) return "";
+    const dif = X.op - PX.op;
+    return `<div class="sec2"><div class="h2">${T("Qué movió el resultado", "What moved the result")}</div><div class="fsub">${T("El resultado operativo", "The operating result")} ${dif >= 0 ? T("subió", "rose") : T("bajó", "fell")} <b>${money(Math.abs(dif))}</b> ${T("frente a", "vs.")} ${esc(lbl(prevM))}. ${T("En verde lo que ayudó y en rojo lo que restó.", "Green helped, red hurt.")}${months.includes(curM) ? ` <b>${T("Ojo: el mes en curso aún no termina.", "Note: the current month is not over.")}</b>` : ""}</div>${ranking(
+      L.map((x) => ({
+        k: x.k,
+        t: `${esc(x.k)} <small>· ${x.ing ? T("ingreso", "income") : T("costo", "cost")} ${money(x.antes)} → ${money(x.v)}</small>`,
+        v: x.d,
+        val: (x.d > 0 ? "+" : "") + money(x.d),
+      })),
+      { signo: 1, parte: false, max: 8 },
+    )}</div>`;
+  };
+  ponerGraficas();
   const ctable = (obj, title) => {
     const ar = Object.entries(obj)
       .filter((x) => x[1])
@@ -220,7 +269,7 @@ async function viewReportes(el) {
     const mx = Math.max(1, ...W.map((w) => w.v));
     const tot = W.reduce((s, w) => s + w.v, 0);
     const M3 = MESL[+ym.slice(5) - 1].slice(0, 3);
-    return `<div class="sec2"><div class="h2">${T("Ingreso de alquiler semana a semana", "Rental income week by week")}</div><div class="fsub">${esc(monthName(ym))} · ${W.length} ${T("semanas", "weeks")}</div>${W.map((w) => `<div class="hb"><span>${T("Semana", "Week")} ${w.n} <span class="muted">(${w.a}–${w.b} ${M3})</span></span><div class="tr"><i style="width:${(w.v / mx) * 100}%;background:#c40000"></i></div><b class="n">${money(w.v)}</b></div>`).join("")}<div class="hb" style="border-top:1px solid #eee;padding-top:8px"><b>${T("Total alquiler del mes", "Monthly rental total")}</b><span></span><b class="n">${money(tot)}</b></div></div>`;
+    return `<div class="sec2"><div class="h2">${T("Ingreso de alquiler semana a semana", "Rental income week by week")}</div><div class="fsub">${esc(monthName(ym))} · ${W.length} ${T("semanas", "weeks")}</div>${W.map((w) => `<div class="hb"><span>${T("Semana", "Week")} ${w.n} <span class="muted">(${w.a}–${w.b} ${M3})</span></span><div class="tr"><i style="width:${(w.v / mx) * 100}%;background:#1f5fbf"></i></div><b class="n">${money(w.v)}</b></div>`).join("")}<div class="hb" style="border-top:1px solid #eee;padding-top:8px"><b>${T("Total alquiler del mes", "Monthly rental total")}</b><span></span><b class="n">${money(tot)}</b></div></div>`;
   };
   const topMotos = (sede) => {
     const m = {};
@@ -239,7 +288,7 @@ async function viewReportes(el) {
       .slice(0, 10);
     if (!ar.length) return "";
     const mx = ar[0][1];
-    return `<div class="sec2"><div class="h2">${T("Motos que más ingreso de alquiler generaron", "Top rental earning bikes")}</div><div class="fsub">${T("Top 10 del periodo", "Top 10 in period")}</div>${ar.map(([p, v]) => `<div class="hb"><span>${plateH(p)} <span class="small muted">${esc((motoBy(p) || {}).modelo || "")}</span></span><div class="tr"><i style="width:${(v / mx) * 100}%;background:#0b0b0b"></i></div><b class="n">${money(v)}</b></div>`).join("")}</div>`;
+    return `<div class="sec2"><div class="h2">${T("Motos que más ingreso de alquiler generaron", "Top rental earning bikes")}</div><div class="fsub">${T("Top 10 del periodo", "Top 10 in period")}</div>${ar.map(([p, v]) => `<div class="hb"><span>${plateH(p)} <span class="small muted">${esc((motoBy(p) || {}).modelo || "")}</span></span><div class="tr"><i style="width:${(v / mx) * 100}%;background:#1f5fbf"></i></div><b class="n">${money(v)}</b></div>`).join("")}</div>`;
   };
   const analisis = () => {
     const L = [];
@@ -293,6 +342,7 @@ async function viewReportes(el) {
   };
   if (st.tab === "res") {
     h += `<div class="sec2"><div class="h2">${T("Cifras clave", "Key figures")} · ${esc(lbl(months))}</div><div class="fsub">${T("Consolidado de las dos sedes (Medellín + Bogotá).", "Both locations consolidated.")}</div>${kpis(A, P)}${warnNom}</div>
+    ${movio(A, P)}
     <div class="sec2"><div class="h2">${T("Comparación por sede", "Branch comparison")}</div><div class="fsub">${T("Cada sede maneja sus propios ingresos, costos y resultado.", "Each branch manages its own income, costs and result.")}</div><div class="grid g2" style="gap:10px">${bcard("Medellín", AM)}${bcard("Bogotá", AB)}</div></div>
     <div class="sec2"><div class="h2">${T("Participación de cada sede", "Share of each branch")}</div>${[
       [T("Ingresos", "Income"), AM.tI, AB.tI],
@@ -341,7 +391,8 @@ async function viewReportes(el) {
       PX = finAgg2(E, prevM, st.tab),
       nm = sedeN(st.tab);
     h += `<div class="sec2"><div class="h2">${T("Resumen", "Summary")} ${esc(nm)}</div>${kpis(X, PX)}${warnNom}</div>
-    <div class="sec2"><div class="h2">${T("Ingresos por categoría", "Income by category")}</div><div class="fsub">${X.tI ? `${T("El alquiler representa el", "Rental is")} ${pctS(X.alq, X.tI)} ${T("de los ingresos de la sede.", "of income.")}` : ""}</div>${hbars(X.ing)}</div>
+    ${movio(X, PX)}${tendencia(doce, st.tab)}
+    <div class="sec2"><div class="h2">${T("Ingresos por categoría", "Income by category")}</div><div class="fsub">${X.tI ? `${T("El alquiler representa el", "Rental is")} ${pctS(X.alq, X.tI)} ${T("de los ingresos de la sede.", "of income.")}` : ""}</div>${hbars(X.ing, PX.tI ? PX.ing : null)}</div>
     <div class="sec2"><div class="h2">${T("Costo fijo", "Fixed cost")}</div><div class="fsub">${T("Arriendo, nómina y seguridad social, servicios públicos y otros costos recurrentes.", "Rent, payroll and recurring costs.")}</div>${ctable(X.fijo)}</div>
     <div class="sec2"><div class="h2">${T("Costo variable", "Variable cost")}</div><div class="fsub">${T("Costos que dependen de la operación del mes.", "Costs depending on operations.")}</div>${ctable(X.var)}</div>
     <div class="sec2"><div class="h2">${T("Inversión no recurrente", "Non-recurring investment")}</div><div class="fsub">${T("Compra de motos, seguros de motos, adecuaciones e impuestos y trámites. No afecta el resultado operativo.", "Not included in operating result.")}</div>${X.tInv ? ctable(X.inv) : `<p class="muted small" style="margin-left:13px">${T("Esta sede no tuvo inversión no recurrente en el periodo.", "No investment in this period.")}</p>`}</div>
@@ -351,8 +402,7 @@ async function viewReportes(el) {
     const end = months[months.length - 1] || curM;
     const ms = allM.filter((m) => m <= end && m >= FIN_START);
     const per = ms.map((m) => ({ m, a: finAgg2(E, [m]) }));
-    const mx = Math.max(1, ...per.map((x) => Math.max(x.a.tI, x.a.tC)));
-    h += `<div class="sec2"><div class="h2">${T("Tendencia mensual: ingresos vs costos operativos", "Monthly trend: income vs operating costs")}</div><div class="fsub">${per.length} ${T("meses consolidados, desde el inicio de operaciones hasta", "months from start of operations to")} ${esc(monthName(end))}.</div>${per.map((x) => `<div class="hb"><span>${finMlabel(x.m)}</span><div class="tr"><i style="width:${(x.a.tI / mx) * 100}%;background:#0b0b0b"></i></div><b class="n">${T("Ing.", "Inc.")} ${money(x.a.tI)}</b></div><div class="hb" style="margin-top:-3px"><span></span><div class="tr"><i style="width:${(x.a.tC / mx) * 100}%;background:#c40000"></i></div><b class="n">${T("Costo", "Cost")} ${money(x.a.tC)}</b></div>`).join("")}<div class="small" style="margin-top:6px"><span style="display:inline-block;width:10px;height:10px;background:#0b0b0b"></span> ${T("Ingresos", "Income")} &nbsp; <span style="display:inline-block;width:10px;height:10px;background:#c40000"></span> ${T("Costos operativos", "Operating costs")}</div></div>
+    h += `${tendencia(ms)}
     <div class="sec2"><div class="h2">${T("Detalle mes a mes", "Month by month")}</div><div class="tbl-wrap"><table class="ft"><thead><tr><th>${T("Mes", "Month")}</th><th class="n">${T("Ingresos", "Income")}</th><th class="n">${T("Alquiler", "Rental")}</th><th class="n">${T("Costo fijo", "Fixed")}</th><th class="n">${T("Costo variable", "Variable")}</th><th class="n">${T("Resultado operativo", "Op. result")}</th><th class="n">${T("Margen", "Margin")}</th><th class="n">${T("Inversión", "Investment")}</th></tr></thead><tbody>${per.map((x) => `<tr><td>${finMlabel(x.m)}${!E.some((e) => e.ym === x.m && e.cat === "Salarios y seguridad social") ? ` <span title="${T("Sin nómina registrada", "No payroll recorded")}" style="color:#b04700">*</span>` : ""}</td><td class="n">${money(x.a.tI)}</td><td class="n">${money(x.a.alq)}</td><td class="n">${money(x.a.tF)}</td><td class="n">${money(x.a.tV)}</td><td class="n" style="color:${col(x.a.op)};font-weight:700">${money(x.a.op)}</td><td class="n">${pctS(x.a.op, x.a.tI)}</td><td class="n">${money(x.a.tInv)}</td></tr>`).join("")}</tbody><tfoot><tr><td>Total</td>${["tI", "alq", "tF", "tV", "op"].map((k) => `<td class="n">${money(per.reduce((s, x) => s + x.a[k], 0))}</td>`).join("")}<td class="n">${pctS(
       per.reduce((s, x) => s + x.a.op, 0),
       per.reduce((s, x) => s + x.a.tI, 0),

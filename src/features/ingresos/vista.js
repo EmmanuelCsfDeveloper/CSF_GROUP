@@ -24,7 +24,7 @@ import {
   toast,
   today,
 } from "../../core/utils.js";
-import { ingWeekCard, ingWeekModal } from "./analisis-semanal.js";
+import { ingMeses, ingWeekCard, ingWeekModal } from "./analisis-semanal.js";
 import {
   ingBoldDesc,
   ingBoldOn,
@@ -49,6 +49,7 @@ import {
 } from "./ventas-usd.js";
 import { showDetail } from "../../ui/detail.js";
 import { openForm } from "../../ui/form.js";
+import { ponerGraficas, ranking } from "../../ui/graficas.js";
 import { csvExport } from "../../ui/list.js";
 import { confirmBox } from "../../ui/modal.js";
 import { msIs, msOpt } from "../../ui/multi-select.js";
@@ -129,7 +130,7 @@ async function viewIngresos(el) {
       : "";
   const prev = prevYM ? all.filter((r) => inPer(r, prevYM)) : [];
   const q = norm(st.q);
-  let rows = per.filter((r) => {
+  const pasa = (r) => {
     const d = r.data;
     if (SWv && st.cta && ingCuenta(d) !== st.cta) return false;
     if (
@@ -165,7 +166,8 @@ async function viewIngresos(el) {
     )
       return false;
     return true;
-  });
+  };
+  let rows = per.filter(pasa);
   const conOn = !!st.con,
     anyF = !!(st.con || st.pago || st.ven || q || (SWv && st.cta));
   const ingPartsSI = (d) => {
@@ -251,24 +253,33 @@ async function viewIngresos(el) {
         : monthName(st.ym);
   let h = `<div class="toolbar" style="margin-bottom:10px"><div class="seg"><button data-pv="hoy" class="${isDay && dDay === today() ? "on" : ""}">${T("Hoy", "Today")}</button><button data-pv="dia" class="${isDay && dDay !== today() ? "on" : ""}">${T("Por día", "By day")}</button><button data-pv="mes" class="${!isDay ? "on" : ""}">${T("Por mes (acumulado)", "By month (total)")}</button></div>${isDay ? `<button class="btn sm" data-dshift="-1">‹</button><input type="date" data-dday value="${dDay}" max="${today()}" style="font-weight:700"><button class="btn sm" data-dshift="1" ${dDay >= today() ? "disabled" : ""}>›</button>` : ""}<span data-mtools style="display:${isDay ? "none" : "contents"}"><button class="btn sm" data-pm title="${T("Mes anterior", "Previous month")}" ${!st.ym || st.ym.startsWith("Y:") ? "disabled" : ""}>‹</button><select data-ym style="font-weight:700;min-width:190px"><option value="">${T("Todo el historial", "All time")}</option>${years.map((y) => `<option value="Y:${y}" ${st.ym === "Y:" + y ? "selected" : ""}>${T("Año completo ", "Full year ")}${y}</option>`).join("")}${months.map((m) => `<option value="${m}" ${st.ym === m ? "selected" : ""}>${esc(monthName(m))} (${all.filter((r) => String(r.data.fecha).startsWith(m)).length})</option>`).join("")}</select><button class="btn sm" data-nm title="${T("Mes siguiente", "Next month")}" ${!st.ym || st.ym.startsWith("Y:") || st.ym >= curYM() ? "disabled" : ""}>›</button></span>${SWv && typeof ingCuenta === "function" ? `<div class="seg" title="${T("Cuenta donde se recibe el dinero", "Collection account")}"><button data-cta="" class="${!st.cta ? "on" : ""}">${T("Todas las cuentas", "All accounts")}</button><button data-cta="Colombia" class="${st.cta === "Colombia" ? "on" : ""}">🇨🇴 Colombia · Bold</button><button data-cta="EE. UU." class="${st.cta === "EE. UU." ? "on" : ""}">🇺🇸 EE. UU.</button></div>` : ""}<div class="sp"></div>${can2 ? `<button class="btn" data-print>${ic("file", 15)} ${T("Reporte imprimible", "Printable report")}</button><button class="btn sm" data-csv>${ic("dl", 15)} CSV</button>${typeof ingBoldCert === "function" ? `<button class="btn" data-bcert title="${T("Comparar con el certificado mensual de pagos y retenciones de Bold", "Compare with Bold monthly certificate")}">${ic("check", 15)} ${T("Certificado Bold", "Bold certificate")}</button>` : ""}${typeof ingImport === "function" && lvlEmpI(iEmpCur()) >= 2 ? `<button class="btn" data-ingimp title="${T("Cargar varias ventas desde Excel o CSV", "Load sales from Excel or CSV")}">${ic("upload", 15)} ${T("Importar ventas", "Import sales")}</button>` : ""}<button class="btn pri" data-new>${ic("plus", 16)} ${T("Nueva venta / ingreso", "New sale / income")}</button>` : ""}</div>`;
   h += `<div class="grid g4" style="margin-bottom:10px"><div class="card kpi" ${anyF ? 'style="outline:2px solid var(--red);outline-offset:-2px"' : ""}><div class="l">${anyF ? T("Ventas del filtro", "Filtered sales") : T("Ventas totales", "Total sales")} · ${esc(perLabel)}</div><div class="v">${money(anyF ? sT : per.reduce((s, r) => s + tot(r.data), 0))}</div><div class="s">${anyF ? `${T("Solo lo que corresponde al filtro", "Only the filtered items")}${conOn ? " (" + esc(String(st.con).split("||").map(tr).join(", ")) + ")" : ""} · ${T("total del periodo", "period total")} ${money(per.reduce((s, r) => s + tot(r.data), 0))}` : delta == null ? "" : `<span class="${delta >= 0 ? "" : "r"}" style="${delta >= 0 ? "color:var(--green)" : ""}">${delta >= 0 ? "▲" : "▼"} ${Math.abs(delta)}%</span> ${isDay ? T("vs. día anterior", "vs. previous day") : T("vs. mes anterior", "vs. previous month")} (${money(pT)})`}${isDay ? `<div style="margin-top:3px">${T("Acumulado del mes hasta este día", "Month-to-date")}: <b>${money(accM)}</b></div>` : ""}</div></div><div class="card kpi"><div class="l">${T("Sin IVA / IVA", "Pre-VAT / VAT")}</div><div class="v">${money(anyF ? sP : per.reduce((s, r) => s + pre(r.data), 0))}</div><div class="s">IVA ${money(anyF ? sT - sP : per.reduce((s, r) => s + tot(r.data) - pre(r.data), 0))}</div></div><div class="card kpi"><div class="l">${T("Transacciones", "Transactions")}</div><div class="v">${fmtN(anyF ? rows.length : per.length)}</div><div class="s">${T("Ticket promedio", "Average ticket")} ${money(anyF ? (rows.length ? sT / rows.length : 0) : per.length ? per.reduce((s, r) => s + tot(r.data), 0) / per.length : 0)}</div></div><div class="card kpi"><div class="l">${T("Clientes distintos", "Unique customers")}</div><div class="v">${fmtN(new Set(per.map((r) => norm(r.data.doc || r.data.cliente))).size)}</div><div class="s">${iEmpCur() === "CSF Rentals" ? new Set(per.filter((r) => r.data.placa).map((r) => r.data.placa)).size + " " + T("motos con ingresos", "bikes with income") : T("en el periodo", "in the period")}</div></div></div>`;
-  const bars = (title, arr, fmt, key) => {
-    const mx = Math.max(1, ...arr.map((x) => x[1].v));
-    const tt = arr.reduce((s, x) => s + x[1].v, 0) || 1;
-    return `<div class="card pad"><h3 style="margin-bottom:4px">${title}</h3><div class="bars">${
-      arr
-        .slice(0, 8)
-        .map(
-          ([k, x]) =>
-            `<div style="margin:5px 0;cursor:${key ? "pointer" : "default"}" ${key ? `data-${key}="${esc(k)}"` : ""}><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span>${fmt ? fmt(k) : esc(tr(k))} <span class="muted small">· ${x.n}</span></span><b>${money(x.v)} <span class="muted small" style="font-weight:500">${Math.round((x.v / tt) * 100)}%</span></b></div><div class="bar ok" style="margin-top:3px"><i style="width:${(x.v / mx) * 100}%"></i></div></div>`,
-        )
-        .join("") || `<p class="muted small">—</p>`
-    }</div></div>`;
+  /* El mes en curso se compara con los mismos días del anterior; si no, siempre parecería peor */
+  const corte = st.ym === curYM() ? today().slice(8) : "31";
+  const ant =
+    prevYM && !isDay
+      ? prev.filter((r) => String(r.data.fecha).slice(8, 10) <= corte)
+      : null;
+  const bars = (title, grupo, fmt, key, sel) => {
+    const antes = ant && ant.length ? Object.fromEntries(grupo(ant)) : null;
+    return `<div class="card pad"><h3 style="margin-bottom:4px">${title}</h3>${ranking(
+      grupo(per).map(([k, x]) => ({
+        k,
+        t: `${fmt ? fmt(k) : esc(tr(k))} <small>· ${x.n}</small>`,
+        v: x.v,
+        antes: antes ? (antes[k] || { v: 0 }).v : null,
+        on: String(sel || "")
+          .split("||")
+          .includes(k),
+      })),
+      { attr: key },
+    )}</div>`;
   };
-  h += `<details class="pleg" data-analisis ${analisisAbierto() ? "open" : ""}><summary>${T("Análisis del periodo", "Period analysis")}</summary><div class="grid g3" style="margin-bottom:10px">${bars(
+  ponerGraficas();
+  h += `<details class="pleg" data-analisis ${analisisAbierto() ? "open" : ""}><summary>${T("Análisis del periodo", "Period analysis")}</summary>${isDay ? "" : ingMeses(all.filter(pasa), fT, st.ym, anyF)}${ant && ant.length ? `<p class="gx-lee">${T("Los porcentajes ▲▼ comparan con", "▲▼ percentages compare with")} ${corte === "31" ? "" : `${T("los días 1 a", "days 1 to")} ${+corte} ${T("de", "of")} `}<b>${esc(monthName(prevYM))}</b>.</p>` : ""}<div class="grid g3" style="margin-bottom:10px">${bars(
     T("Por tipo de ingreso", "By income type"),
-    (() => {
+    (arr) => {
       const m = {};
-      for (const r of per)
+      for (const r of arr)
         for (const p of ingParts(r.data, tot)) {
           if (Math.abs(p.v) < 0.5 && (r.data.adic || []).length) continue;
           const k = p.c || "—";
@@ -277,28 +288,32 @@ async function viewIngresos(el) {
           m[k].v += p.v;
         }
       return Object.entries(m).sort((a, b) => b[1].v - a[1].v);
-    })(),
+    },
     null,
     "fcon",
+    st.con,
   )}${bars(
     T("Por forma de pago", "By payment method"),
-    group(per, (r) => r.data.pago),
+    (arr) => group(arr, (r) => r.data.pago),
     null,
     "fpago",
+    st.pago,
   )}${
     iEmpCur() === "CSF Rentals"
       ? bars(
           T("Motos que más generan", "Top earning bikes"),
-          group(
-            per.filter((r) => r.data.placa),
-            (r) => r.data.placa,
-          ),
+          (arr) =>
+            group(
+              arr.filter((r) => r.data.placa),
+              (r) => r.data.placa,
+            ),
           (k) => plateH(k),
           "fpla",
+          st.q,
         )
       : bars(
           T("Clientes que más compran", "Top customers"),
-          group(per, (r) => r.data.cliente || "—"),
+          (arr) => group(arr, (r) => r.data.cliente || "—"),
           (k) => esc(k),
           null,
         )
@@ -445,6 +460,11 @@ async function viewIngresos(el) {
     }
     if (e.target.closest("[data-clr]")) {
       Object.assign(st, { q: "", con: "", pago: "", ven: "" });
+      return rer();
+    }
+    const gm = e.target.closest("[data-gmes]");
+    if (gm) {
+      st.ym = gm.dataset.gmes;
       return rer();
     }
     const wkb = e.target.closest("[data-wk]");

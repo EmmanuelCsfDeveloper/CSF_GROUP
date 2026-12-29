@@ -5,13 +5,26 @@ import { S } from "../../core/state.js";
 import {
   MES,
   MON,
+  curYM,
   esc,
   fd,
   money,
+  monthName,
   pd,
   plateH,
   today,
 } from "../../core/utils.js";
+import {
+  AZUL,
+  columnas,
+  corto,
+  ejeMes,
+  finVentana,
+  mesesHasta,
+  ponerGraficas,
+  promedio,
+  ranking,
+} from "../../ui/graficas.js";
 import { modal } from "../../ui/modal.js";
 
 /* ===== Ventas e ingresos: análisis por semana y día ===== */
@@ -101,27 +114,97 @@ const wkStats = (ws) => {
   };
 };
 
+/* Promedio de cada día de la semana, sobre los días que tuvieron registros */
+function porDiaSemana(rows, tot) {
+  const V = Array(7).fill(0),
+    F = V.map(() => new Set());
+  for (const r of rows) {
+    const j = dowIdx(r.data.fecha);
+    V[j] += tot(r.data);
+    F[j].add(r.data.fecha);
+  }
+  return V.map((v, j) => (F[j].size ? v / F[j].size : 0));
+}
+
+const colsDias = (dw) =>
+  columnas(
+    dw.map((v, j) => ({
+      k: j,
+      eje: WD7()[j],
+      v: [v],
+      tip: `${WDL()[j]}\n${T("Promedio", "Average")}: ${money(v)}`,
+    })),
+    { series: [{ n: T("Promedio", "Average"), c: AZUL }], alto: 120 },
+  );
+
+const colsSemanas = (ws, avgD, alto) =>
+  columnas(
+    ws.map((w) => ({
+      k: w.k,
+      eje: w.short,
+      sub: `${w.d1}–${w.d2}`,
+      parcial: w.curso,
+      v: [w.prom],
+      tip: `${w.label}${w.curso ? ` (${T("en curso", "ongoing")})` : ""}\n${T("Promedio diario", "Daily average")}: ${money(w.prom)}\n${T("Total", "Total")}: ${money(w.v)} · ${w.cnt} ${T("registros", "records")}`,
+    })),
+    {
+      series: [{ n: T("Promedio diario", "Daily average"), c: AZUL }],
+      attr: "wk",
+      alto,
+      ref: { v: avgD, n: T("Promedio diario del periodo", "Period average") },
+    },
+  );
+
+/* Doce meses de ventas, con los mismos filtros de la lista. ym: lo elegido en el periodo */
+function ingMeses(rows, tot, ym, filtrado) {
+  const hoyM = curYM();
+  const mes = /^\d{4}-\d{2}$/.test(ym) ? ym : "";
+  const fin = ym.startsWith("Y:") ? `${ym.slice(2)}-12` : finVentana(mes);
+  const V = {};
+  for (const r of rows) {
+    const k = String(r.data.fecha || "").slice(0, 7);
+    V[k] = V[k] || { v: 0, n: 0 };
+    V[k].v += tot(r.data);
+    V[k].n++;
+  }
+  const pts = mesesHasta(fin, 12).map((k, i) => {
+    const x = V[k] || { v: 0, n: 0 };
+    return {
+      ...ejeMes(k, i),
+      futuro: k > hoyM,
+      on: k === mes,
+      v: [x.v],
+      tip: `${monthName(k)}${k === hoyM ? ` (${T("en curso", "ongoing")})` : ""}\n${money(x.v)} · ${x.n} ${T("registros", "records")}`,
+    };
+  });
+  if (!pts.some((p) => p.v[0])) return "";
+  const prom = promedio(pts);
+  const act = pts.find((p) => p.k === (mes || hoyM));
+  let lee = "";
+  if (act && act.v[0] && prom) {
+    const d = +today().slice(8),
+      dias = new Date(+act.k.slice(0, 4), +act.k.slice(5), 0).getDate(),
+      /* Con menos de una semana el ritmo todavía no dice nada */
+      v = !act.parcial ? act.v[0] : d >= 7 ? (act.v[0] / d) * dias : 0,
+      p = Math.round((v / prom - 1) * 100);
+    if (v)
+      lee = `<b>${esc(monthName(act.k).replace(/^./, (c) => c.toUpperCase()))}</b> ${act.parcial ? `${T("va en", "is at")} <b>${money(act.v[0])}</b> ${T("y, al ritmo actual, cerraría cerca de", "and, at this pace, would close near")} <b>$${corto(v)}</b>` : `${T("cerró en", "closed at")} <b>${money(v)}</b>`}: ${p ? `${Math.abs(p)}% ${p > 0 ? T("por encima", "above") : T("por debajo", "below")} ${T("del promedio mensual", "the monthly average")}` : T("igual al promedio mensual", "equal to the monthly average")}. `;
+  }
+  return `<div class="card pad" style="margin-bottom:10px"><h3>${T("Ventas mes a mes", "Sales month by month")}${filtrado ? ` <span class="pill amber">${T("según el filtro", "filtered")}</span>` : ""}</h3><p class="gx-lee">${lee}${T("Toca un mes para abrirlo.", "Tap a month to open it.")}</p>${columnas(pts, { series: [{ n: T("Ventas", "Sales"), c: AZUL }], attr: "gmes", ref: prom ? { v: prom, n: T("Promedio mensual", "Monthly average") } : null })}</div>`;
+}
+
 function ingWeekCard(rows, tot) {
   const ws = ingWeeks(rows, tot);
   if (!ws.length) return "";
   const { avgD, best, worst } = wkStats(ws);
-  const mx = Math.max(1, ...ws.map((w) => w.v));
-  const dw = [0, 0, 0, 0, 0, 0, 0];
-  for (const r of rows) dw[dowIdx(r.data.fecha)] += tot(r.data);
-  const mxd = Math.max(1, ...dw);
-  const bd = dw.indexOf(Math.max(...dw));
-  const show = ws.slice(-10);
-  return `<div class="card pad" style="margin-bottom:10px;cursor:pointer" data-wkall title="${T("Clic para ver el análisis completo", "Click for full analysis")}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3>${T("Ingresos por semana del mes", "Revenue by week of the month")}</h3><span class="small muted">${T("Promedio diario", "Daily average")} <b>${money(avgD)}</b> · ${T("mejor", "best")} <b style="color:var(--green)">${best.short}</b> · ${T("más baja", "lowest")} <b class="r">${worst.short}</b> · <span style="text-decoration:underline">${T("Ver análisis completo", "Full analysis")} ›</span></span></div>
-  <div class="grid wkg">
-   <div><div style="display:flex;align-items:flex-end;gap:10px;height:104px;border-bottom:1px solid #e5e5e5">${show.map((w) => `<div data-wk="${w.k}" title="${w.label}: ${money(w.v)} · ${w.cnt} ${T("registros", "records")}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;cursor:pointer"><span style="font-size:11px;color:#555;margin-bottom:3px;font-weight:600">${money(w.v)}</span><div style="width:100%;max-width:70px;height:${Math.max(2, (w.v / mx) * 100)}%;border-radius:5px 5px 0 0;background:${w.curso ? "#9fd3b6" : w.prom >= avgD ? "#147645" : "#e8a5a8"}"></div></div>`).join("")}</div>
-   <div style="display:flex;gap:10px;margin-top:5px">${show.map((w) => `<div style="flex:1;text-align:center;line-height:1.25"><b style="font-size:12px">${w.short}</b><div style="font-size:10.5px;color:#6b6b6b">${w.d1}–${w.d2}${w.curso ? " · " + T("en curso", "ongoing") : ""}</div></div>`).join("")}</div></div>
-   <div>${WD7()
-     .map(
-       (d, i) =>
-         `<div style="display:flex;align-items:center;gap:6px;margin:2px 0;font-size:12px"><span style="width:30px;${i === bd ? "font-weight:700" : ""}">${d}</span><div style="flex:1;height:8px;background:#eee;border-radius:4px"><div style="height:8px;width:${(dw[i] / mxd) * 100}%;background:${i === bd ? "#111" : "#147645"};border-radius:4px"></div></div><span style="width:62px;text-align:right">${Math.round(dw[i] / 1e5) / 10}M</span></div>`,
-     )
-     .join("")}</div>
-  </div><div class="small muted" style="margin-top:6px">${T("Semana 1 = días 1 al 7, Semana 2 = 8 al 14, Semana 3 = 15 al 21, Semana 4 = 22 al 28 y Semana 5 = 29 a fin de mes. Las semanas se comparan por su promedio diario, así la semana 5 (más corta) se compara de forma justa.", "Week 1 = days 1–7 … Week 5 = 29–end. Weeks are compared by daily average.")}</div></div>`;
+  const dw = porDiaSemana(rows, tot);
+  const act = dw.map((v, j) => ({ v, j })).filter((x) => x.v);
+  const alto = act.reduce((a, b) => (b.v > a.v ? b : a), { v: 0, j: 0 }),
+    bajo = act.reduce((a, b) => (b.v < a.v ? b : a), alto);
+  return `<div class="card pad" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3>${T("En qué momento del mes se vende más", "When in the month sales are strongest")}</h3><button type="button" class="btn sm" data-wkall>${T("Ver análisis completo", "Full analysis")} ›</button></div>
+  <p class="gx-lee">${ws.length > 1 ? `${T("Mejor semana", "Best week")}: <b>${best.short}</b> · ${T("más baja", "lowest")}: <b>${worst.short}</b>. ` : ""}${act.length > 1 ? `${T("Día más fuerte", "Strongest day")}: <b>${WDL()[alto.j]}</b> · ${T("más flojo", "weakest")}: <b>${WDL()[bajo.j]}</b>.` : ""}</p>
+  <div class="grid wkg"><div>${colsSemanas(ws.slice(-10), avgD, 120)}</div><div>${colsDias(dw)}</div></div>
+  <div class="small muted" style="margin-top:8px">${T("Se compara el promedio por día, no el total, porque la semana 5 (del 29 a fin de mes) es más corta.", "Daily averages are compared, not totals, because week 5 (29 to month end) is shorter.")}</div></div>`;
 }
 
 function ingWeekModal(rows, tot, wk) {
@@ -140,20 +223,13 @@ function ingWeekModal(rows, tot, wk) {
     }
     return Object.entries(m).sort((a, b) => b[1].v - a[1].v);
   };
-  const barsL = (arr, fmt, color, limit) => {
-    const t = arr.reduce((s, x) => s + x[1].v, 0) || 1;
-    const mx = Math.max(1, ...arr.map((x) => x[1].v));
-    return (
-      arr
-        .slice(0, limit || 8)
-        .map(
-          ([k, x]) =>
-            `<div style="margin:7px 0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span>${fmt(k, x)}</span><b>${money(x.v)} <span class="muted small" style="font-weight:500">${Math.round((x.v / t) * 100)}%</span></b></div><div style="height:7px;background:#eee;border-radius:4px;margin-top:3px"><div style="height:7px;width:${(x.v / mx) * 100}%;background:${color};border-radius:4px"></div></div></div>`,
-        )
-        .join("") || `<p class="muted small">—</p>`
+  const barsL = (arr, fmt, max) =>
+    ranking(
+      arr.map(([k, x]) => ({ k, t: fmt(k, x), v: x.v })),
+      { max },
     );
-  };
   const vs = (w) => (avgD ? Math.round(((w.prom - avgD) / avgD) * 100) : 0);
+  ponerGraficas();
   let body = "",
     title = "";
   if (wk) {
@@ -211,29 +287,33 @@ function ingWeekModal(rows, tot, wk) {
     ].filter(Boolean);
     body = `<div class="grid g4" style="margin-bottom:10px"><div class="card kpi"><div class="l">${T("Ingresos de la semana", "Week revenue")}</div><div class="v">${money(w.v)}</div><div class="s">${w.diasT} ${T("días", "days")} · ${T("prom. diario", "daily avg")} ${money(w.prom)}</div></div><div class="card kpi"><div class="l">${T("Registros", "Records")}</div><div class="v">${w.cnt}</div><div class="s">${T("Ticket promedio", "Avg ticket")} ${money(w.cnt ? w.v / w.cnt : 0)}</div></div><div class="card kpi"><div class="l">${T("Motos con ingresos", "Bikes with revenue")}</div><div class="v">${motos.length}</div></div><div class="card kpi"><div class="l">${T("Clientes", "Customers")}</div><div class="v">${clis.length}</div></div></div>
     <div class="notice blue" style="margin-bottom:12px">${ic("info")}<div>${rec.map((x) => `<div style="margin:2px 0">• ${x}</div>`).join("")}</div></div>
-    <div class="card pad" style="margin-bottom:10px"><h3 style="margin-bottom:8px">${T("Ingresos día por día", "Revenue day by day")}</h3><div style="display:flex;align-items:flex-end;gap:10px;height:150px;border-bottom:1px solid #e5e5e5">${days.map((x) => `<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%" title="${fd(x.f)}: ${money(x.v)}"><span style="font-size:11px;color:#555">${x.v ? money(x.v) : ""}</span><div style="width:70%;height:${Math.max(2, (x.v / mxd) * 100)}%;background:${x.fut ? "#eee" : x === bd ? "#111" : "#147645"};border-radius:4px 4px 0 0"></div></div>`).join("")}</div><div style="display:flex;gap:10px;margin-top:4px">${days.map((x) => `<div style="flex:1;text-align:center;font-size:11.5px;color:#555;line-height:1.3"><b>${x.d}</b> ${WD7()[x.j]}<br><span class="muted">${x.fut ? T("pendiente", "upcoming") : x.n + " " + T("reg.", "rec.")}</span></div>`).join("")}</div></div>
-    <div class="grid g2" style="align-items:start;margin-bottom:10px"><div class="card pad"><h3 style="margin-bottom:6px">${T("Motos que más generaron", "Top earning bikes")}</h3>${barsL(motos, (k, x) => `${plateH(k)} <span class="small muted">${esc((motoBy(k) || {}).modelo || "")} · ${x.n} ${T("reg.", "rec.")} · ${x.d.size} ${T("día(s)", "day(s)")}</span>`, "#147645", 10)}</div><div class="card pad"><h3 style="margin-bottom:6px">${T("Clientes que más ingresos dejaron", "Top customers")}</h3>${barsL(clis, (k, x) => `${esc(k)} <span class="small muted">· ${x.n}</span>`, "#111", 10)}</div></div>
-    <div class="grid g2" style="align-items:start"><div class="card pad"><h3 style="margin-bottom:6px">${T("Por tipo de ingreso", "By income type")}</h3>${barsL(tipos, (k) => esc(tr(k)), "#147645")}</div><div class="card pad"><h3 style="margin-bottom:6px">${T("Por forma de pago", "By payment")}</h3>${barsL(pagos, (k) => esc(k), "#555")}</div></div>`;
+    <div class="card pad" style="margin-bottom:10px"><h3 style="margin-bottom:8px">${T("Ingresos día por día", "Revenue day by day")}</h3>${columnas(
+      days.map((x) => ({
+        k: x.f,
+        eje: `<b>${x.d}</b> ${WD7()[x.j]}`,
+        sub: x.fut ? T("pendiente", "upcoming") : `${x.n} ${T("reg.", "rec.")}`,
+        v: [x.v],
+        tip: `${fd(x.f)}\n${money(x.v)} · ${x.n} ${T("registros", "records")}`,
+      })),
+      {
+        series: [{ n: T("Ingresos", "Revenue"), c: AZUL }],
+        alto: 150,
+        ref: {
+          v: avgD,
+          n: T("Promedio diario del periodo", "Period daily average"),
+        },
+      },
+    )}</div>
+    <div class="grid g2" style="align-items:start;margin-bottom:10px"><div class="card pad"><h3 style="margin-bottom:6px">${T("Motos que más generaron", "Top earning bikes")}</h3>${barsL(motos, (k, x) => `${plateH(k)} <span class="small muted">${esc((motoBy(k) || {}).modelo || "")} · ${x.n} ${T("reg.", "rec.")} · ${x.d.size} ${T("día(s)", "day(s)")}</span>`, 10)}</div><div class="card pad"><h3 style="margin-bottom:6px">${T("Clientes que más ingresos dejaron", "Top customers")}</h3>${barsL(clis, (k, x) => `${esc(k)} <span class="small muted">· ${x.n}</span>`, 10)}</div></div>
+    <div class="grid g2" style="align-items:start"><div class="card pad"><h3 style="margin-bottom:6px">${T("Por tipo de ingreso", "By income type")}</h3>${barsL(tipos, (k) => esc(tr(k)))}</div><div class="card pad"><h3 style="margin-bottom:6px">${T("Por forma de pago", "By payment")}</h3>${barsL(pagos, (k) => esc(k))}</div></div>`;
   } else {
     title = T(
       "Análisis de ingresos por semana del mes",
       "Revenue by week of the month",
     );
     const mx = Math.max(1, ...ws.map((w) => w.v));
-    const dwV = [0, 0, 0, 0, 0, 0, 0],
-      dwN = [0, 0, 0, 0, 0, 0, 0];
-    const seen = new Set();
-    for (const r of rows) {
-      const j = dowIdx(r.data.fecha);
-      dwV[j] += tot(r.data);
-      if (!seen.has(r.data.fecha)) {
-        seen.add(r.data.fecha);
-        dwN[j]++;
-      }
-    }
-    const dwA = dwV.map((v, j) => (dwN[j] ? v / dwN[j] : 0));
-    const mxa = Math.max(1, ...dwA);
-    const act = dwA.map((v, j) => [v, j]).filter((x) => dwN[x[1]]);
+    const dwA = porDiaSemana(rows, tot);
+    const act = dwA.map((v, j) => [v, j]).filter((x) => x[0]);
     const bdi = act.length ? act.reduce((a, b) => (b[0] > a[0] ? b : a))[1] : 0,
       wdi = act.length ? act.reduce((a, b) => (b[0] < a[0] ? b : a))[1] : 0;
     const mS = top(
@@ -258,16 +338,9 @@ function ingWeekModal(rows, tot, wk) {
         : "",
     ].filter(Boolean);
     body = `<div class="notice blue" style="margin-bottom:12px">${ic("info")}<div>${rec.map((x) => `<div style="margin:2px 0">• ${x}</div>`).join("")}</div></div>
-    <div class="card pad" style="margin-bottom:10px"><h3 style="margin-bottom:8px">${T("Semanas del mes", "Weeks of the month")} <span class="small muted" style="font-weight:500">· ${T("clic en una semana para ver su detalle", "click a week for details")}</span></h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>${T("Semana", "Week")}</th><th class="num">${T("Días", "Days")}</th><th style="width:30%"></th><th class="num">${T("Ingresos", "Revenue")}</th><th class="num">${T("Promedio diario", "Daily avg")}</th><th class="num">${T("Registros", "Records")}</th><th class="num">${T("vs. promedio", "vs. avg")}</th></tr></thead><tbody>${ws.map((w) => `<tr data-wkd="${w.k}"><td class="nw"><b>${w.label}</b>${w === best ? ` <span class="pill green">${T("mejor", "best")}</span>` : w === worst ? ` <span class="pill red">${T("más baja", "lowest")}</span>` : ""}${w.curso ? ` <span class="pill amber">${T("en curso", "ongoing")}</span>` : ""}</td><td class="num">${w.curso ? w.diasT + "/" + w.dias : w.dias}</td><td><div style="height:10px;background:#eee;border-radius:5px"><div style="height:10px;width:${(w.v / mx) * 100}%;background:${w.prom >= avgD ? "#147645" : "#e8a5a8"};border-radius:5px"></div></div></td><td class="num b">${money(w.v)}</td><td class="num">${money(w.prom)}</td><td class="num">${w.cnt}</td><td class="num small" style="color:${vs(w) >= 0 ? "var(--green)" : "var(--red)"}">${vs(w) >= 0 ? "+" : ""}${vs(w)}%</td></tr>`).join("")}</tbody><tfoot><tr><td>Total</td><td class="num">${ws.reduce((s, w) => s + w.diasT, 0)}</td><td></td><td class="num">${money(ws.reduce((s, w) => s + w.v, 0))}</td><td class="num">${money(avgD)}</td><td class="num">${ws.reduce((s, w) => s + w.cnt, 0)}</td><td></td></tr></tfoot></table></div></div>
-    <div class="grid g2" style="align-items:start;margin-bottom:10px"><div class="card pad"><h3 style="margin-bottom:6px">${T("Promedio por día de la semana", "Average by weekday")}</h3>${WD7()
-      .map(
-        (d, j) =>
-          `<div style="display:flex;align-items:center;gap:8px;margin:7px 0;font-size:13px"><span style="width:34px;${j === bdi ? "font-weight:700" : ""}">${d}</span><div style="flex:1;height:10px;background:#eee;border-radius:5px"><div style="height:10px;width:${(dwA[j] / mxa) * 100}%;background:${j === bdi ? "#111" : j === wdi ? "#e8a5a8" : "#147645"};border-radius:5px"></div></div><b style="width:100px;text-align:right">${money(dwA[j])}</b></div>`,
-      )
-      .join(
-        "",
-      )}<div class="small muted">${T("Promedio de ingresos de cada día de la semana", "Average revenue per weekday")}</div></div><div class="card pad"><h3 style="margin-bottom:6px">${T("Clientes que más ingresos dejaron", "Top customers")}</h3>${barsL(clisAll, (k, x) => `${esc(k)} <span class="small muted">· ${x.n}</span>`, "#111", 8)}</div></div>
-    <div class="grid g2" style="align-items:start"><div class="card pad"><h3 style="margin-bottom:6px">${T("Motos de la mejor semana", "Bikes in the best week")} <span class="small muted" style="font-weight:500">${best.short}</span></h3>${barsL(mS, (k, x) => `${plateH(k)} <span class="small muted">${esc((motoBy(k) || {}).modelo || "")} · ${x.d.size} ${T("día(s)", "day(s)")}</span>`, "#147645", 8)}</div><div class="card pad"><h3 style="margin-bottom:6px">${T("Motos de la semana más baja", "Bikes in the lowest week")} <span class="small muted" style="font-weight:500">${worst.short}</span></h3>${barsL(mW, (k, x) => `${plateH(k)} <span class="small muted">${esc((motoBy(k) || {}).modelo || "")} · ${x.d.size} ${T("día(s)", "day(s)")}</span>`, "#e8a5a8", 8)}</div></div>`;
+    <div class="card pad" style="margin-bottom:10px"><h3 style="margin-bottom:8px">${T("Semanas del mes", "Weeks of the month")} <span class="small muted" style="font-weight:500">· ${T("clic en una semana para ver su detalle", "click a week for details")}</span></h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>${T("Semana", "Week")}</th><th class="num">${T("Días", "Days")}</th><th style="width:30%"></th><th class="num">${T("Ingresos", "Revenue")}</th><th class="num">${T("Promedio diario", "Daily avg")}</th><th class="num">${T("Registros", "Records")}</th><th class="num">${T("vs. promedio", "vs. avg")}</th></tr></thead><tbody>${ws.map((w) => `<tr data-wkd="${w.k}"><td class="nw"><b>${w.label}</b>${w === best ? ` <span class="pill green">${T("mejor", "best")}</span>` : w === worst ? ` <span class="pill red">${T("más baja", "lowest")}</span>` : ""}${w.curso ? ` <span class="pill amber">${T("en curso", "ongoing")}</span>` : ""}</td><td class="num">${w.curso ? w.diasT + "/" + w.dias : w.dias}</td><td><div style="height:10px;background:#eee;border-radius:5px"><div style="height:10px;width:${(w.v / mx) * 100}%;background:${AZUL};border-radius:5px"></div></div></td><td class="num b">${money(w.v)}</td><td class="num">${money(w.prom)}</td><td class="num">${w.cnt}</td><td class="num small" style="color:${vs(w) >= 0 ? "var(--green)" : "var(--red)"}">${vs(w) >= 0 ? "+" : ""}${vs(w)}%</td></tr>`).join("")}</tbody><tfoot><tr><td>Total</td><td class="num">${ws.reduce((s, w) => s + w.diasT, 0)}</td><td></td><td class="num">${money(ws.reduce((s, w) => s + w.v, 0))}</td><td class="num">${money(avgD)}</td><td class="num">${ws.reduce((s, w) => s + w.cnt, 0)}</td><td></td></tr></tfoot></table></div></div>
+    <div class="grid g2" style="align-items:start;margin-bottom:10px"><div class="card pad"><h3 style="margin-bottom:6px">${T("Promedio por día de la semana", "Average by weekday")}</h3>${colsDias(dwA)}<div class="small muted">${T("Promedio de ingresos de cada día de la semana", "Average revenue per weekday")}</div></div><div class="card pad"><h3 style="margin-bottom:6px">${T("Clientes que más ingresos dejaron", "Top customers")}</h3>${barsL(clisAll, (k, x) => `${esc(k)} <span class="small muted">· ${x.n}</span>`, 8)}</div></div>
+    <div class="grid g2" style="align-items:start"><div class="card pad"><h3 style="margin-bottom:6px">${T("Motos de la mejor semana", "Bikes in the best week")} <span class="small muted" style="font-weight:500">${best.short}</span></h3>${barsL(mS, (k, x) => `${plateH(k)} <span class="small muted">${esc((motoBy(k) || {}).modelo || "")} · ${x.d.size} ${T("día(s)", "day(s)")}</span>`, 8)}</div><div class="card pad"><h3 style="margin-bottom:6px">${T("Motos de la semana más baja", "Bikes in the lowest week")} <span class="small muted" style="font-weight:500">${worst.short}</span></h3>${barsL(mW, (k, x) => `${plateH(k)} <span class="small muted">${esc((motoBy(k) || {}).modelo || "")} · ${x.d.size} ${T("día(s)", "day(s)")}</span>`, 8)}</div></div>`;
   }
   const m = modal(title, body, {
     size: "lg",
@@ -294,4 +367,14 @@ function ingWeekModal(rows, tot, wk) {
   });
 }
 
-export { WD7, WDL, dowIdx, M3, ingWeeks, wkStats, ingWeekCard, ingWeekModal };
+export {
+  WD7,
+  WDL,
+  dowIdx,
+  M3,
+  ingMeses,
+  ingWeeks,
+  wkStats,
+  ingWeekCard,
+  ingWeekModal,
+};

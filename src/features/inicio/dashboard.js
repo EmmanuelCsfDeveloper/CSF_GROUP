@@ -21,6 +21,7 @@ import { ackAlert, computeAlerts } from "../alertas/index.js";
 import { filas } from "../alertas/piezas.js";
 import { gEmp } from "../gastos/por-empresa.js";
 import { iEmp } from "../ingresos/por-empresa.js";
+import { graficasInicio, valorIngreso } from "./graficas.js";
 import { RES_ACTIVE } from "../reservas/modulo.js";
 import { taskOcc } from "../tareas/index.js";
 
@@ -68,7 +69,7 @@ async function viewDash(el) {
     );
     k.push([
       T("Ingresos del mes", "Income this month"),
-      money(is.reduce((s, r) => s + num(r.data.total), 0)),
+      money(is.reduce((s, r) => s + valorIngreso(r.data), 0)),
       `${is.length} ${T("ventas", "sales")}`,
       "#ingresos",
     ]);
@@ -149,6 +150,7 @@ async function viewDash(el) {
         `<div class="card kpi"><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="s">${x[2]}</div><button data-href="${x[3]}" aria-label="${esc(x[0])}"></button></div>`,
     )
     .join("")}</div>`;
+  h += await graficasInicio();
   await computeAlerts();
   const al = S.alerts.slice(0, 8);
   h += `<div class="grid g2" style="margin-top:16px;align-items:start"><div class="card"><div style="display:flex;align-items:center;padding:14px 14px 4px"><h2 style="flex:1;font-size:18px">${T("Alertas", "Alerts")}</h2><a class="btn sm ghost" href="#alertas">${T("Ver todas", "See all")}</a></div>${al.length ? filas(al, { tipo: true, sinFecha: true }) : `<div class="empty">${T("Sin alertas pendientes.", "No pending alerts.")}</div>`}</div><div class="card" data-today></div></div>`;

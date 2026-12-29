@@ -194,4 +194,140 @@ export function agregarDatosMasivos(db) {
       }[type],
     });
   }
+  if (POR_SECCION) agregarHistoria(db);
+}
+
+/* Catorce meses hacia atrás, para que las gráficas mensuales tengan qué mostrar: ventas y
+   gastos con altibajos, contratos con saldos viejos, motos vendidas y artículos de Revcore. */
+function agregarHistoria(db) {
+  let n = 0;
+  const poner = (module, data, i, mas = {}) =>
+    db.records.push({
+      ...db.records[0],
+      id: `${module}-hist-${++n}`,
+      module,
+      ref: null,
+      sede: i % 3 ? "MED" : "BOG",
+      data,
+      ...mas,
+    });
+  const uno = (m) => db.records.find((r) => r.module === m).data;
+  const [ing, gas, con] = ["ingresos", "gastos", "contratos"].map(uno);
+  for (let m = 3; m < 14; m++) {
+    const fuerza = 1 + Math.sin(m * 1.3) * 0.35;
+    for (let i = 0; i < 40; i++) {
+      const fecha = correr(HOY, -(m * 30 + (i % 30)));
+      const v = Math.round((900 + ((i * 37) % 9) * 60) * fuerza) * 1000;
+      poner(
+        "ingresos",
+        {
+          ...ing,
+          ...persona(i),
+          fecha,
+          fSalida: fecha,
+          fRetorno: correr(fecha, 2),
+          idVenta: `H-${m}-${i}`,
+          concepto: de(["Alquiler", "Alquiler", "Lavada", "Daños"], i),
+          placa: placa(i % 25),
+          cantidad: 1,
+          precio: v,
+          totalCobrado: v,
+        },
+        i,
+      );
+      const g = Math.round((1000 - fuerza * 180 + (i % 5) * 40) * 1000);
+      poner(
+        "gastos",
+        {
+          ...gas,
+          fecha,
+          tipo: de(["Repuestos", "Combustible", "Nómina", "Papelería"], i),
+          proveedor: de(PROVEEDORES, i),
+          nfactura: `H-${m}-${i}`,
+          sinIva: Math.round(g / 1.19),
+          conIva: g,
+        },
+        i,
+      );
+      if (i < 14)
+        poner(
+          "contratos",
+          {
+            ...con,
+            ...persona(i),
+            numero: `CSF-H${m}${i}`,
+            placa: placa(i % 25),
+            estado: "Cerrado",
+            fSalida: fecha,
+            fRetorno: correr(fecha, 3),
+            fEntrada: correr(fecha, 3),
+            pagos: [{ fecha, valor: i % 6 ? 714000 : 400000, medio: "Bold" }],
+          },
+          i,
+        );
+    }
+  }
+  for (let i = 0; i < 22; i++) {
+    const compra = 18e6 + (i % 5) * 4e6;
+    poner(
+      "cventa",
+      {
+        placa: placa(200 + i),
+        modelo: de(MOTOS_DEMO, i * 3 + (i >> 2)),
+        estado: "Vendida",
+        precio: compra * 1.2,
+        venta: {
+          fecha: correr(HOY, -i * 16),
+          comprador: nombre(i),
+          valor: compra + de([4, -5, 2.5, 6, 1, -1.5], i) * 1e6,
+          fin: { compra: i % 9 ? compra : 0 },
+        },
+      },
+      i,
+    );
+  }
+  const articulos = [
+    ["Escape deportivo", 9, 2],
+    ["Casco integral RC", 14, 1],
+    ["Guantes Revcore", 6, 12],
+    ["Protector de tanque", 3, 0],
+    ["Maleta lateral", 0, 5],
+  ];
+  articulos.forEach(([nom, vendidas, disp], a) => {
+    const id = `revcore-art-${a}`;
+    const precio = 280000 + a * 90000;
+    poner(
+      "revcore",
+      { kind: "item", nombre: nom, categoria: "Accesorios", precio, min: 2 },
+      a,
+      { id },
+    );
+    for (let i = 0; i < vendidas * 3 + disp; i++) {
+      const venta = i >= disp;
+      poner(
+        "revcore",
+        {
+          kind: "unit",
+          serial: `RC-${a}-${i}`,
+          loc: i % 2 ? "BOG" : "MED",
+          estado: venta ? "Vendido" : "Disponible",
+          fIngreso: correr(HOY, -400),
+          ...(venta
+            ? {
+                venta: {
+                  ...persona(i),
+                  fecha: correr(
+                    HOY,
+                    -Math.round((i - disp) * (270 / (vendidas * 3))),
+                  ),
+                  valor: precio,
+                },
+              }
+            : {}),
+        },
+        i,
+        { ref: id },
+      );
+    }
+  });
 }
