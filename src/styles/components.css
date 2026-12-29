@@ -347,3 +347,20 @@ table.tbl {
 .bar.ok i {
   background: var(--green);
 }
+/* Acción con aspecto de enlace: no lleva a otra página, así que es un botón. */
+button.lk {
+  position: static;
+  display: inline;
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  text-align: inherit;
+  white-space: inherit;
+  color: var(--red);
+  text-decoration: underline;
+  cursor: pointer;
+}
+button.lk.small {
+  font-size: 12.5px;
+}

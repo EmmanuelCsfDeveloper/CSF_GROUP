@@ -42,24 +42,24 @@ function invEtapa(d) {
       c: "#6b6b73",
     };
   if (d.estado === "Terminada")
-    return { k: "ter", l: T("Terminada", "Finished"), c: "#1a9b5a" };
+    return { k: "ter", l: T("Terminada", "Finished"), c: "#147645" };
   if (d.estado === "En ejecución")
     return {
       k: "proc",
       l: T("En ejecución", "In progress"),
-      c: "#e08a00",
+      c: "#955b00",
     };
-  if (p > 0) return { k: "abo", l: T("Abonada", "Advance paid"), c: "#7a5af8" };
+  if (p > 0) return { k: "abo", l: T("Abonada", "Advance paid"), c: "#6743f7" };
   if (d.estado === "Aprobada" || d.aprob === "Aprobada")
     return {
       k: "proc",
       l: T("Aprobada · por iniciar", "Approved"),
-      c: "#2f6fdb",
+      c: "#2463ce",
     };
   return {
     k: "cot",
     l: T("Cotizada · por aprobar", "Quoted"),
-    c: "#b36a00",
+    c: "#965900",
   };
 }
 
@@ -252,7 +252,7 @@ async function viewInversiones(el) {
     ),
   };
   let h = `<div class="ctw"><div class="hero"><h2>${T("Inversiones y cotizaciones", "Investments & quotes")}</h2><p>${T("Mejoras locativas, obras, mobiliario y equipos de la empresa: desde la cotización hasta la entrega, con los abonos al proveedor y el saldo pendiente.", "Premises works, furniture and equipment from quote to delivery.")}</p><div class="hact">${can ? `<button class="btn pri" data-new>${ic("plus", 16)} ${T("Nueva cotización / inversión", "New quote / investment")}</button>` : ""}<span style="flex:1"></span><span class="small" style="color:#c9c9cf;align-self:center">${T("Saldo por pagar", "Balance due")} <b style="color:#fff">${money(sum(act, "s"))}</b></span></div></div>
-   ${atr.length || terS.length || vie.length ? `<div class="card pad" style="margin-bottom:12px;border-left:4px solid #d3121b;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="font:800 14px var(--fd)">${T("Para atender", "To follow up")}</b>${atr.length ? P("#d3121b", `${T("En ejecución con fecha de fin vencida", "Past end date")}: ${atr.length}`, "proc") : ""}${terS.length ? P("#b36a00", `${T("Terminadas con saldo por pagar", "Finished with balance")}: ${terS.length} · ${money(sum(terS, "s"))}`, "ter") : ""}${vie.length ? P("#6b6b73", `${T("Cotizaciones sin decisión hace más de 30 días", "Quotes older than 30 days")}: ${vie.length}`, "cot") : ""}</div>` : ""}
+   ${atr.length || terS.length || vie.length ? `<div class="card pad" style="margin-bottom:12px;border-left:4px solid #d3121b;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="font:800 14px var(--fd)">${T("Para atender", "To follow up")}</b>${atr.length ? P("#d3121b", `${T("En ejecución con fecha de fin vencida", "Past end date")}: ${atr.length}`, "proc") : ""}${terS.length ? P("#965900", `${T("Terminadas con saldo por pagar", "Finished with balance")}: ${terS.length} · ${money(sum(terS, "s"))}`, "ter") : ""}${vie.length ? P("#6b6b73", `${T("Cotizaciones sin decisión hace más de 30 días", "Quotes older than 30 days")}: ${vie.length}`, "cot") : ""}</div>` : ""}
    <div class="kp">${[
      [
        T("Inversión aprobada", "Approved investment"),
@@ -263,7 +263,7 @@ async function viewInversiones(el) {
      [
        T("Pagado a proveedores", "Paid to suppliers"),
        money(sum(act, "p")),
-       "#1a9b5a",
+       "#147645",
        act.length
          ? Math.round((sum(act, "p") / Math.max(1, sum(act, "v"))) * 100) +
            "% " +
@@ -279,13 +279,13 @@ async function viewInversiones(el) {
      [
        T("En proceso", "In progress"),
        proc.length + abo.length,
-       "#e08a00",
+       "#955b00",
        money(sum(proc, "v") + sum(abo, "v")),
      ],
      [
        T("Terminadas en ", "Finished in ") + yr,
        ter.filter((x) => String(x.r.data.fFin || "").startsWith(yr)).length,
-       "#1a9b5a",
+       "#147645",
        money(
          sum(
            ter.filter((x) => String(x.r.data.fFin || "").startsWith(yr)),
@@ -296,7 +296,7 @@ async function viewInversiones(el) {
      [
        T("Por aprobar", "Awaiting approval"),
        cot.length,
-       "#b36a00",
+       "#965900",
        money(sum(cot, "v")),
      ],
    ]
@@ -306,10 +306,10 @@ async function viewInversiones(el) {
      )
      .join("")}</div>
    <div class="nav">${[
-     ["proc", T("En proceso", "In progress"), proc.length, "#e08a00"],
-     ["abo", T("Abonadas", "Advance paid"), abo.length, "#7a5af8"],
-     ["cot", T("Por aprobar", "Awaiting approval"), cot.length, "#b36a00"],
-     ["ter", T("Terminadas", "Finished"), ter.length, "#1a9b5a"],
+     ["proc", T("En proceso", "In progress"), proc.length, "#955b00"],
+     ["abo", T("Abonadas", "Advance paid"), abo.length, "#6743f7"],
+     ["cot", T("Por aprobar", "Awaiting approval"), cot.length, "#965900"],
+     ["ter", T("Terminadas", "Finished"), ter.length, "#147645"],
      ["can", T("Canceladas", "Cancelled"), can0.length, "#6b6b73"],
      ["todos", T("Todas", "All"), R.length, ""],
    ]
@@ -339,7 +339,7 @@ async function viewInversiones(el) {
               : `${T("Fin", "End")} ${fd(d.fFin)}${d.fFin < td && d.estado === "En ejecución" ? ` <span class="r b">· ${diffD(d.fFin, td)} ${T("días de retraso", "days late")}</span>` : ""}`
             : "";
           const nl = can ? nextL(x) : "";
-          return `<tr data-id="${x.r.id}"><td style="max-width:320px"><b>${esc(d.titulo || "—")}</b><div class="small muted">${esc(tr(d.categoria || ""))}${d.proveedor ? " · " + esc(d.proveedor) : ""}${d.encargado ? " · " + T("Encargado", "Owner") + ": " + esc(d.encargado) : ""}</div>${d.desc ? `<div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(String(d.desc).slice(0, 90))}</div>` : ""}</td><td class="small nw">${T("Cotización", "Quote")} ${fd(d.fCotiz)}${d.fInicio ? `<div>${T("Inicio", "Start")} ${fd(d.fInicio)}</div>` : ""}${fin ? `<div>${fin}</div>` : ""}</td><td class="num nw">${money(x.v)}${num(d.ivaPct) ? `<div class="small muted">IVA ${num(d.ivaPct)}%</div>` : ""}</td><td style="min-width:140px"><div class="small">${money(x.p)} · ${pct}%</div><div style="height:6px;background:#eee;border-radius:3px"><div style="height:6px;width:${pct}%;background:${pct >= 100 ? "#1a9b5a" : "#7a5af8"};border-radius:3px"></div></div><div class="small muted" style="margin-top:2px">${ab} ${ab === 1 ? T("abono", "payment") : T("abonos", "payments")}</div></td><td class="num b nw ${x.s > 0.5 ? "" : "muted"}">${money(x.s)}</td><td><span class="pill" style="background:${x.e.c}1a;color:${x.e.c};border-color:${x.e.c}55">${esc(x.e.l)}</span></td><td><div style="display:flex;flex-direction:column;gap:5px;min-width:96px">${can && x.s > 0.5 && x.e.k !== "can" ? `<button class="btn sm pri" data-iab="${x.r.id}">${ic("plus", 13)} ${T("Abono", "Payment")}</button>` : ""}${nl ? `<button class="btn sm" data-ipaso="${x.r.id}">${nl} →</button>` : ""}</div></td></tr>`;
+          return `<tr data-id="${x.r.id}"><td style="max-width:320px"><b>${esc(d.titulo || "—")}</b><div class="small muted">${esc(tr(d.categoria || ""))}${d.proveedor ? " · " + esc(d.proveedor) : ""}${d.encargado ? " · " + T("Encargado", "Owner") + ": " + esc(d.encargado) : ""}</div>${d.desc ? `<div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(String(d.desc).slice(0, 90))}</div>` : ""}</td><td class="small nw">${T("Cotización", "Quote")} ${fd(d.fCotiz)}${d.fInicio ? `<div>${T("Inicio", "Start")} ${fd(d.fInicio)}</div>` : ""}${fin ? `<div>${fin}</div>` : ""}</td><td class="num nw">${money(x.v)}${num(d.ivaPct) ? `<div class="small muted">IVA ${num(d.ivaPct)}%</div>` : ""}</td><td style="min-width:140px"><div class="small">${money(x.p)} · ${pct}%</div><div style="height:6px;background:#eee;border-radius:3px"><div style="height:6px;width:${pct}%;background:${pct >= 100 ? "#147645" : "#6743f7"};border-radius:3px"></div></div><div class="small muted" style="margin-top:2px">${ab} ${ab === 1 ? T("abono", "payment") : T("abonos", "payments")}</div></td><td class="num b nw ${x.s > 0.5 ? "" : "muted"}">${money(x.s)}</td><td><span class="pill" style="background:${x.e.c}1a;color:${x.e.c};border-color:${x.e.c}55">${esc(x.e.l)}</span></td><td><div style="display:flex;flex-direction:column;gap:5px;min-width:96px">${can && x.s > 0.5 && x.e.k !== "can" ? `<button class="btn sm pri" data-iab="${x.r.id}">${ic("plus", 13)} ${T("Abono", "Payment")}</button>` : ""}${nl ? `<button class="btn sm" data-ipaso="${x.r.id}">${nl} →</button>` : ""}</div></td></tr>`;
         })
         .join(
           "",

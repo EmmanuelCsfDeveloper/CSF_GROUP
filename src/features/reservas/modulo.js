@@ -37,10 +37,10 @@ const RES_COL = {
 };
 
 const RES_BG = {
-  Confirmada: "#2f6fdb",
-  Entregada: "#1a9b5a",
+  Confirmada: "#2463ce",
+  Entregada: "#147645",
   Finalizada: "#9e9e9e",
-  "Lista de espera": "#e08a00",
+  "Lista de espera": "#955b00",
 };
 
 const resEstLbl = (e) =>

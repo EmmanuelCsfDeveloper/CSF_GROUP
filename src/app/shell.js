@@ -26,7 +26,7 @@ function buildNav() {
     if (!items.length) return;
     h += `<div class="grp">${L(gname)}</div>`;
     for (const [k, r] of items)
-      h += `<a href="#${k}" data-r="${k}">${ic(r.icon)}<span>${esc(L(r.t))}</span>${r.cnt ? '<span class="cnt hide">0</span>' : ""}</a>`;
+      h += `<a href="./#${k}" data-r="${k}">${ic(r.icon)}<span>${esc(L(r.t))}</span>${r.cnt ? '<span class="cnt hide">0</span>' : ""}</a>`;
   });
   $("#nav").innerHTML = h;
 }

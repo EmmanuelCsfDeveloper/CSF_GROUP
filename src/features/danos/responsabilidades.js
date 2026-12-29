@@ -67,16 +67,16 @@ function dnEstado(d) {
     return {
       k: "proc",
       l: T("Por liquidar", "To settle"),
-      c: "#7a5af8",
+      c: "#6743f7",
       why: T("Sin conceptos a cobrar", "No charges yet"),
     };
   if (s <= TOL && tot > 0)
-    return { k: "pag", l: T("Pagado", "Paid"), c: "#1a9b5a" };
+    return { k: "pag", l: T("Pagado", "Paid"), c: "#147645" };
   if (tot <= 0)
     return {
       k: "pag",
       l: T("Sin saldo a cargo", "Nothing due"),
-      c: "#1a9b5a",
+      c: "#147645",
     };
   if (n && n.fecha && n.fecha < td)
     return {
@@ -110,14 +110,14 @@ function dnEstado(d) {
         p > 0
           ? T("Cobro normal · al día", "On track")
           : T("Cobro normal · con acuerdo", "Agreement in place"),
-      c: "#2f6fdb",
+      c: "#2463ce",
       n,
       sinPlan: !(n && n.fecha),
     };
   return {
     k: "proc",
     l: T("En proceso de cobro", "Collection started"),
-    c: "#e08a00",
+    c: "#955b00",
     n,
     dias: d.fecha ? diffD(d.fecha, td) : 0,
   };
@@ -364,17 +364,17 @@ async function viewDanosRes(el) {
     ),
   };
   let h = `<div class="ctw"><div class="hero"><h2>${T("Responsabilidades por daños", "Damage liabilities")}</h2><p>${T("Daños a motos cobrados a clientes, empleados o terceros: conceptos, seguro, acuerdo de pago, abonos y gestión de cobro.", "Damages charged to customers, staff or third parties.")}</p><div class="hact">${can ? `<button class="btn pri" data-new>${ic("plus", 16)} ${T("Registrar daño", "New damage")}</button>` : ""}<span style="flex:1"></span><span class="small" style="color:#c9c9cf;align-self:center">${T("Saldo por cobrar", "Outstanding")} <b style="color:#fff">${money(sal(R))}</b></span></div></div>
-   ${ret.length || sem.length || viejos.length ? `<div class="card pad" style="margin-bottom:12px;border-left:4px solid #d3121b;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="font:800 14px var(--fd)">${T("Para atender", "To follow up")}</b>${ret.length ? P("#d3121b", `${ret.length} ${T("atrasados", "overdue")} · ${money(sal(ret))}`, "ret") : ""}${sem.length ? P("#b36a00", `${sem.length} ${T("cobros vencen en los próximos 7 días", "due within 7 days")}`, "cur") : ""}${viejos.length ? P("#e08a00", `${viejos.length} ${T("en proceso hace más de 30 días sin abonos", "in process 30+ days, no payments")}`, "proc") : ""}</div>` : ""}
+   ${ret.length || sem.length || viejos.length ? `<div class="card pad" style="margin-bottom:12px;border-left:4px solid #d3121b;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="font:800 14px var(--fd)">${T("Para atender", "To follow up")}</b>${ret.length ? P("#d3121b", `${ret.length} ${T("atrasados", "overdue")} · ${money(sal(ret))}`, "ret") : ""}${sem.length ? P("#965900", `${sem.length} ${T("cobros vencen en los próximos 7 días", "due within 7 days")}`, "cur") : ""}${viejos.length ? P("#955b00", `${viejos.length} ${T("en proceso hace más de 30 días sin abonos", "in process 30+ days, no payments")}`, "proc") : ""}</div>` : ""}
    <div class="kp">${[
      [T("Total a cobrar", "Total due"), money(tot(R)), "#0b0b0b"],
-     [T("Recaudado", "Collected"), money(pg(R)), "#1a9b5a"],
-     [T("Saldo por cobrar", "Outstanding"), money(sal(R)), "#2f6fdb"],
+     [T("Recaudado", "Collected"), money(pg(R)), "#147645"],
+     [T("Saldo por cobrar", "Outstanding"), money(sal(R)), "#2463ce"],
      [
        T("Atrasados", "Overdue"),
        `${ret.length} · ${money(sal(ret))}`,
        "#d3121b",
      ],
-     [T("Abonos este mes", "Paid this month"), money(mesAb), "#1a9b5a"],
+     [T("Abonos este mes", "Paid this month"), money(mesAb), "#147645"],
      [T("Pagados / cerrados", "Paid / closed"), pag.length, "#6b6b73"],
    ]
      .map(
@@ -387,11 +387,11 @@ async function viewDanosRes(el) {
        "proc",
        T("En proceso de cobro", "Collection started"),
        proc.length,
-       "#e08a00",
+       "#955b00",
      ],
-     ["cur", T("Cobro normal", "On track"), cur.length, "#2f6fdb"],
+     ["cur", T("Cobro normal", "On track"), cur.length, "#2463ce"],
      ["ret", T("Atrasados", "Overdue"), ret.length, "#d3121b"],
-     ["pag", T("Pagados", "Paid"), pag.length, "#1a9b5a"],
+     ["pag", T("Pagados", "Paid"), pag.length, "#147645"],
      ["todos", T("Todos", "All"), R.length, ""],
    ]
      .map(
@@ -439,7 +439,7 @@ async function viewDanosRes(el) {
                     .join(", "),
                 ) + (its.length > 3 ? ` +${its.length - 3}` : "")
               : esc(String(d.descEvento || "").slice(0, 70))
-          }</div>${d.seguroAplica === "Sí" ? `<div class="muted">${T("Seguro", "Insurance")}: ${money(d.seguroCubre)}</div>` : ""}${partesOf(x.r.id)}</td><td class="nw">${fd(d.fecha)}</td><td class="num">${money(x.t)}</td><td style="min-width:130px"><div class="small">${money(x.p)} · ${pct}%</div><div style="height:6px;background:#eee;border-radius:3px"><div style="height:6px;width:${pct}%;background:#1a9b5a;border-radius:3px"></div></div><div class="small muted" style="margin-top:2px">${(d.pagos || []).length} ${T("abonos", "payments")}${last ? " · " + T("último", "last") + " " + fd(last) : ""}</div></td><td class="num b">${money(x.s)}</td><td class="nw small">${prox}</td><td><span class="pill" style="background:${x.e.c}1a;color:${x.e.c};border-color:${x.e.c}55">${esc(x.e.l)}</span>${x.e.why && x.e.k === "ret" ? `<div class="small muted" style="margin-top:3px">${esc(x.e.why)}</div>` : ""}</td><td><div style="display:flex;flex-direction:column;gap:5px;align-items:stretch;min-width:104px">${can && x.s > TOL && !x.e.cerr ? `<button class="btn sm pri" data-dpay="${x.r.id}" title="${T("Registrar abono a este daño", "Record payment")}">${ic("plus", 13)} ${T("Abono", "Payment")}</button><button class="btn sm" data-dges="${x.r.id}" title="${T("Registrar contacto o compromiso de pago", "Log follow-up")}">${T("Gestión", "Follow-up")}</button>` : ""}${wa}<button class="btn sm ghost" data-dcomp="${x.r.id}" title="${T("Comprobante de pagos para el cliente", "Payment receipt")}">${ic("file", 13)} ${T("Comprobante", "Receipt")}</button></div></td></tr>`;
+          }</div>${d.seguroAplica === "Sí" ? `<div class="muted">${T("Seguro", "Insurance")}: ${money(d.seguroCubre)}</div>` : ""}${partesOf(x.r.id)}</td><td class="nw">${fd(d.fecha)}</td><td class="num">${money(x.t)}</td><td style="min-width:130px"><div class="small">${money(x.p)} · ${pct}%</div><div style="height:6px;background:#eee;border-radius:3px"><div style="height:6px;width:${pct}%;background:#147645;border-radius:3px"></div></div><div class="small muted" style="margin-top:2px">${(d.pagos || []).length} ${T("abonos", "payments")}${last ? " · " + T("último", "last") + " " + fd(last) : ""}</div></td><td class="num b">${money(x.s)}</td><td class="nw small">${prox}</td><td><span class="pill" style="background:${x.e.c}1a;color:${x.e.c};border-color:${x.e.c}55">${esc(x.e.l)}</span>${x.e.why && x.e.k === "ret" ? `<div class="small muted" style="margin-top:3px">${esc(x.e.why)}</div>` : ""}</td><td><div style="display:flex;flex-direction:column;gap:5px;align-items:stretch;min-width:104px">${can && x.s > TOL && !x.e.cerr ? `<button class="btn sm pri" data-dpay="${x.r.id}" title="${T("Registrar abono a este daño", "Record payment")}">${ic("plus", 13)} ${T("Abono", "Payment")}</button><button class="btn sm" data-dges="${x.r.id}" title="${T("Registrar contacto o compromiso de pago", "Log follow-up")}">${T("Gestión", "Follow-up")}</button>` : ""}${wa}<button class="btn sm ghost" data-dcomp="${x.r.id}" title="${T("Comprobante de pagos para el cliente", "Payment receipt")}">${ic("file", 13)} ${T("Comprobante", "Receipt")}</button></div></td></tr>`;
         })
         .join(
           "",

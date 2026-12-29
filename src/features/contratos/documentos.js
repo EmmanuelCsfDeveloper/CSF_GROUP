@@ -36,12 +36,12 @@ const ctL2 = (k) =>
   })[k] || k;
 
 const CT_COLR = {
-  "Por entregar": "#2f6fdb",
-  Abierto: "#1a9b5a",
+  "Por entregar": "#2463ce",
+  Abierto: "#147645",
   Vencido: "#d3121b",
-  "Por liquidar": "#e08a00",
-  "Pago pendiente": "#e08a00",
-  Cerrado: "#8a8a92",
+  "Por liquidar": "#955b00",
+  "Pago pendiente": "#955b00",
+  Cerrado: "#67676e",
   Anulado: "#bbb",
 };
 
@@ -147,12 +147,12 @@ function installContratosDocumentos() {
 .ctw .kp{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:14px}.ctw .kp>div{background:#fff;border:1px solid var(--b);border-radius:12px;padding:12px 14px;cursor:pointer;transition:.15s}.ctw .kp>div:hover{border-color:#bbb;transform:translateY(-1px)}
 .ctw .kp .n{font:800 26px var(--fd);line-height:1.1}.ctw .kp .l{font-size:12px;color:var(--mut);margin-top:2px}.ctw .kp .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 .ctw .nav{display:flex;gap:4px;background:#f1f1f3;border-radius:12px;padding:4px;margin-bottom:14px;overflow-x:auto}.ctw .nav button{border:0;background:none;padding:9px 16px;border-radius:9px;font-weight:700;color:#55555c;cursor:pointer;white-space:nowrap}.ctw .nav button.on{background:#fff;color:#0b0b0b;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.ctw .cols{display:grid;grid-template-columns:repeat(4,minmax(240px,1fr));gap:12px;align-items:start}.ctw .col{background:#f6f6f8;border-radius:14px;padding:10px}.ctw .col h4{margin:2px 4px 10px;font:800 13px var(--fd);text-transform:uppercase;letter-spacing:.5px;display:flex;justify-content:space-between}
+.ctw .cols{display:grid;grid-template-columns:repeat(4,minmax(240px,1fr));gap:12px;align-items:start}.ctw .col{background:#f6f6f8;border-radius:14px;padding:10px}.ctw .col h3{margin:2px 4px 10px;font:800 13px var(--fd);text-transform:uppercase;letter-spacing:.5px;display:flex;justify-content:space-between}
 .ctw .cc{background:#fff;border:1px solid var(--b);border-radius:12px;padding:11px 12px;margin-bottom:8px;cursor:pointer;border-left:4px solid #999;transition:.15s}.ctw .cc:hover{box-shadow:0 4px 14px rgba(0,0,0,.07)}.ctw .cc .t{display:flex;justify-content:space-between;gap:6px;align-items:center}.ctw .cc .nm{font-weight:700;font-size:14px;margin:6px 0 2px}.ctw .cc .mt{font-size:12px;color:var(--mut)}.ctw .cc .ac{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .ctw .ctrk .kpi,.ctw .ctrg{cursor:pointer;transition:.15s}.ctw .ctrk .kpi:hover{border-color:#bbb;transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.06)}.ctw .ctrg{border-radius:6px;padding:2px 4px;margin-left:-4px!important;margin-right:-4px!important}.ctw .ctrg:hover{background:#f6f6f8}
 .ctw .empty2{color:var(--mut);font-size:12.5px;text-align:center;padding:16px 6px}
-.stp{display:flex;gap:6px;margin-bottom:14px}.stp div{flex:1;padding:9px 10px;border-radius:10px;background:#f1f1f3;font-weight:700;font-size:12.5px;color:#777;text-align:center;cursor:pointer}.stp div.on{background:#0b0b0b;color:#fff}.stp div.ok{background:#e9f7ef;color:#1a7f45}
-.stpb{display:none}.stpb.on{display:block}.docs3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.docs3 label.dz{border:1.5px dashed #bbb;border-radius:12px;padding:14px;text-align:center;cursor:pointer;font-size:12.5px;color:#555;background:#fafafa;display:block}.docs3 label.dz.ok{border-color:#1a9b5a;background:#eef9f2;color:#1a7f45}
+.stp{display:flex;gap:6px;margin-bottom:14px}.stp div{flex:1;padding:9px 10px;border-radius:10px;background:#f1f1f3;font-weight:700;font-size:12.5px;color:#6b6b6b;text-align:center;cursor:pointer}.stp div.on{background:#0b0b0b;color:#fff}.stp div.ok{background:#e9f7ef;color:#1a7f45}
+.stpb{display:none}.stpb.on{display:block}.docs3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.docs3 label.dz{border:1.5px dashed #bbb;border-radius:12px;padding:14px;text-align:center;cursor:pointer;font-size:12.5px;color:#555;background:#fafafa;display:block}.docs3 label.dz.ok{border-color:#147645;background:#eef9f2;color:#1a7f45}
 .insp{max-width:900px;margin:0 auto}.insp .big .seg button{padding:10px 16px;font-size:15px}.insp .tbl td{padding:9px 8px}
 @media(max-width:1100px){.ctw .kp{grid-template-columns:repeat(3,1fr)}.ctw .cols{grid-template-columns:repeat(2,minmax(240px,1fr))}}
 @media(max-width:640px){.ctw .kp{grid-template-columns:repeat(2,1fr)}.ctw .cols{grid-template-columns:1fr}.docs3{grid-template-columns:1fr}.stp div{font-size:11px;padding:8px 4px}}`;

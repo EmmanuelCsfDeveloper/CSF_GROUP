@@ -541,8 +541,8 @@ function ctGen(e) {
   if (e.k === "Anulado") return { k: T("Anulado", "Void"), c: "#9a9aa0" };
   if (e.cerrado) return { k: T("Cerrado", "Closed"), c: "#55555c" };
   if (e.k === "Abierto" || e.k === "Vencido")
-    return { k: T("Activo", "Active"), c: "#1a9b5a" };
-  return { k: T("Abierto", "Open"), c: "#2f6fdb" };
+    return { k: T("Activo", "Active"), c: "#147645" };
+  return { k: T("Abierto", "Open"), c: "#2463ce" };
 }
 
 function ctEstPill(e) {

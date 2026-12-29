@@ -35,7 +35,7 @@ const prSaldo = (d) => r2(num(d.total) - sumL(d.pagos));
 
 function prEstado(d) {
   const s = prSaldo(d);
-  if (s <= 0.5) return { k: "pag", l: T("Pagado", "Paid"), c: "#1a9b5a" };
+  if (s <= 0.5) return { k: "pag", l: T("Pagado", "Paid"), c: "#147645" };
   const n = nextDue(d, d.total);
   if (n && n.fecha && n.fecha < today())
     return {
@@ -49,14 +49,14 @@ function prEstado(d) {
     return {
       k: "cur",
       l: T("En curso · sin plan de cuotas", "In progress · no plan"),
-      c: "#e08a00",
+      c: "#955b00",
       n,
       sinPlan: 1,
     };
   return {
     k: "cur",
     l: T("En curso · al día", "In progress · on time"),
-    c: "#2f6fdb",
+    c: "#2463ce",
     n,
   };
 }
@@ -186,18 +186,18 @@ async function viewPrestamos(el) {
           ) || b.s - a.s,
     );
   let h = `<div class="ctw"><div class="hero"><h2>${T("Préstamos y compromisos", "Loans")}</h2><p>${T("Préstamos a empleados y externos: plan de cuotas, pagos recibidos, saldos y cobro. Solo visible para la administración; no afecta los informes financieros.", "Loans to staff and third parties.")}</p><div class="hact">${can ? `<button class="btn pri" data-new>${ic("plus", 16)} ${T("Nuevo préstamo", "New loan")}</button>` : ""}<span style="flex:1"></span><span class="small" style="color:#c9c9cf;align-self:center">${T("Saldo por cobrar", "Outstanding")} <b style="color:#fff">${money(sal(R))}</b></span></div></div>
-   ${ret.length || sem.length ? `<div class="card pad" style="margin-bottom:12px;border-left:4px solid #d3121b;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="font:800 14px var(--fd)">${T("Para atender", "To follow up")}</b>${ret.length ? `<span class="pill" style="background:#d3121b1a;color:#d3121b;border-color:#d3121b55;cursor:pointer" data-tab="ret">${ret.length} ${T("en retraso", "overdue")} · ${money(sal(ret))}</span>` : ""}${sem.length ? `<span class="pill" style="background:#e08a001a;color:#b36a00;border-color:#e08a0055">${sem.length} ${T("cuotas vencen en los próximos 7 días", "due within 7 days")}</span>` : ""}${sinPlan.length ? `<span class="pill">${sinPlan.length} ${T("sin plan de cuotas", "without plan")}</span>` : ""}</div>` : ""}
+   ${ret.length || sem.length ? `<div class="card pad" style="margin-bottom:12px;border-left:4px solid #d3121b;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="font:800 14px var(--fd)">${T("Para atender", "To follow up")}</b>${ret.length ? `<span class="pill" style="background:#d3121b1a;color:#d3121b;border-color:#d3121b55;cursor:pointer" data-tab="ret">${ret.length} ${T("en retraso", "overdue")} · ${money(sal(ret))}</span>` : ""}${sem.length ? `<span class="pill" style="background:#955b001a;color:#965900;border-color:#955b0055">${sem.length} ${T("cuotas vencen en los próximos 7 días", "due within 7 days")}</span>` : ""}${sinPlan.length ? `<span class="pill">${sinPlan.length} ${T("sin plan de cuotas", "without plan")}</span>` : ""}</div>` : ""}
    <div class="kp">${[
      [T("Total prestado", "Total lent"), money(tot(R)), "#0b0b0b"],
-     [T("Recaudado", "Collected"), money(pg(R)), "#1a9b5a"],
-     [T("Saldo por cobrar", "Outstanding"), money(sal(R)), "#2f6fdb"],
+     [T("Recaudado", "Collected"), money(pg(R)), "#147645"],
+     [T("Saldo por cobrar", "Outstanding"), money(sal(R)), "#2463ce"],
      [
        T("En retraso", "Overdue"),
        `${ret.length} · ${money(sal(ret))}`,
        "#d3121b",
      ],
-     [T("En curso", "In progress"), cur.length, "#e08a00"],
-     [T("Pagados", "Paid"), pag.length, "#1a9b5a"],
+     [T("En curso", "In progress"), cur.length, "#955b00"],
+     [T("Pagados", "Paid"), pag.length, "#147645"],
    ]
      .map(
        ([l, n, c]) =>
@@ -223,7 +223,7 @@ async function viewPrestamos(el) {
             pct = num(d.total)
               ? Math.min(100, Math.round((x.p / num(d.total)) * 100))
               : 0;
-          return `<tr data-id="${x.r.id}"><td><b>${esc(d.responsable)}</b><div class="small muted">${esc(d.tipo || "")}${d.doc ? " · " + esc(d.doc) : ""}</div></td><td class="small">${esc(d.referencia || "")}${d.cuotas ? `<div class="muted">${fmtN(d.cuotas)} ${T("cuotas", "installments")} ${d.valorCuota ? "× " + money(d.valorCuota) : ""} · ${esc(tr(d.periodicidad || ""))}</div>` : ""}</td><td class="nw">${fd(d.fecha)}</td><td class="num">${money(d.total)}</td><td style="min-width:130px"><div class="small">${money(x.p)} · ${pct}%</div><div style="height:6px;background:#eee;border-radius:3px"><div style="height:6px;width:${pct}%;background:#1a9b5a;border-radius:3px"></div></div></td><td class="num b">${money(x.s)}</td><td class="nw small">${x.e.k === "pag" ? "—" : x.e.n && x.e.n.fecha ? `${fd(x.e.n.fecha)} · <b>${money(Math.min(x.e.n.valor || 0, x.s))}</b>${x.e.k === "ret" ? `<div class="r b">${x.e.dias} ${T("días de retraso", "days late")}</div>` : ""}` : `<span class="muted">${T("Sin plan", "No plan")}</span>`}</td><td><span class="pill" style="background:${x.e.c}1a;color:${x.e.c};border-color:${x.e.c}55">${esc(x.e.l)}</span></td><td class="nw">${can && x.e.k !== "pag" ? `<button class="btn sm pri" data-ppay="${x.r.id}" title="${T("Registrar pago de cuota", "Record installment payment")}">${ic("plus", 13)} ${T("Pago", "Pay")}</button>` : ""} <button class="btn sm ghost" data-pcomp2="${x.r.id}" title="${T("Comprobante de pagos para el cliente", "Payment receipt")}">${ic("file", 13)} ${T("Comprobante", "Receipt")}</button>${x.r.data.cel ? ` <a class="btn sm ghost" target="_blank" rel="noopener" href="${espWa(x.r.data.cel, `Hola ${String(d.responsable || "").split(" ")[0]}, te recordamos el saldo de tu préstamo (${d.referencia || ""}): ${money(x.s)}.${x.e.n && x.e.n.fecha ? ` Próxima cuota: ${money(Math.min(x.e.n.valor || 0, x.s))} el ${fd(x.e.n.fecha)}.` : ""}`)}" data-stop>WhatsApp</a>` : ""}</td></tr>`;
+          return `<tr data-id="${x.r.id}"><td><b>${esc(d.responsable)}</b><div class="small muted">${esc(d.tipo || "")}${d.doc ? " · " + esc(d.doc) : ""}</div></td><td class="small">${esc(d.referencia || "")}${d.cuotas ? `<div class="muted">${fmtN(d.cuotas)} ${T("cuotas", "installments")} ${d.valorCuota ? "× " + money(d.valorCuota) : ""} · ${esc(tr(d.periodicidad || ""))}</div>` : ""}</td><td class="nw">${fd(d.fecha)}</td><td class="num">${money(d.total)}</td><td style="min-width:130px"><div class="small">${money(x.p)} · ${pct}%</div><div style="height:6px;background:#eee;border-radius:3px"><div style="height:6px;width:${pct}%;background:#147645;border-radius:3px"></div></div></td><td class="num b">${money(x.s)}</td><td class="nw small">${x.e.k === "pag" ? "—" : x.e.n && x.e.n.fecha ? `${fd(x.e.n.fecha)} · <b>${money(Math.min(x.e.n.valor || 0, x.s))}</b>${x.e.k === "ret" ? `<div class="r b">${x.e.dias} ${T("días de retraso", "days late")}</div>` : ""}` : `<span class="muted">${T("Sin plan", "No plan")}</span>`}</td><td><span class="pill" style="background:${x.e.c}1a;color:${x.e.c};border-color:${x.e.c}55">${esc(x.e.l)}</span></td><td class="nw">${can && x.e.k !== "pag" ? `<button class="btn sm pri" data-ppay="${x.r.id}" title="${T("Registrar pago de cuota", "Record installment payment")}">${ic("plus", 13)} ${T("Pago", "Pay")}</button>` : ""} <button class="btn sm ghost" data-pcomp2="${x.r.id}" title="${T("Comprobante de pagos para el cliente", "Payment receipt")}">${ic("file", 13)} ${T("Comprobante", "Receipt")}</button>${x.r.data.cel ? ` <a class="btn sm ghost" target="_blank" rel="noopener" href="${espWa(x.r.data.cel, `Hola ${String(d.responsable || "").split(" ")[0]}, te recordamos el saldo de tu préstamo (${d.referencia || ""}): ${money(x.s)}.${x.e.n && x.e.n.fecha ? ` Próxima cuota: ${money(Math.min(x.e.n.valor || 0, x.s))} el ${fd(x.e.n.fecha)}.` : ""}`)}" data-stop>WhatsApp</a>` : ""}</td></tr>`;
         })
         .join(
           "",

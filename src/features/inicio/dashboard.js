@@ -149,7 +149,7 @@ async function viewDash(el) {
     .join("")}</div>`;
   await computeAlerts();
   const al = S.alerts.slice(0, 8);
-  h += `<div class="grid g2" style="margin-top:16px;align-items:start"><div class="card"><div style="display:flex;align-items:center;padding:14px 14px 4px"><h3 style="flex:1">${T("Alertas", "Alerts")}</h3><a class="btn sm ghost" href="#alertas">${T("Ver todas", "See all")}</a></div>${al.length ? alertsHtml(al, true) : `<div class="empty">${T("Sin alertas pendientes.", "No pending alerts.")}</div>`}</div><div class="card" data-today></div></div>`;
+  h += `<div class="grid g2" style="margin-top:16px;align-items:start"><div class="card"><div style="display:flex;align-items:center;padding:14px 14px 4px"><h2 style="flex:1;font-size:18px">${T("Alertas", "Alerts")}</h2><a class="btn sm ghost" href="#alertas">${T("Ver todas", "See all")}</a></div>${al.length ? alertsHtml(al, true) : `<div class="empty">${T("Sin alertas pendientes.", "No pending alerts.")}</div>`}</div><div class="card" data-today></div></div>`;
   el.innerHTML = h;
   el.onclick = async (e) => {
     const b = e.target.closest("[data-href]");
@@ -174,7 +174,7 @@ async function viewDash(el) {
   const occ = [];
   for (const r of ts) for (const o of taskOcc(r, td, addD(td, 6))) occ.push(o);
   occ.sort((a, b) => (a.date + a.hora).localeCompare(b.date + b.hora));
-  tb.innerHTML = `<div style="display:flex;align-items:center;padding:14px 14px 4px"><h3 style="flex:1">${T("Agenda de los próximos 7 días", "Next 7 days")}</h3><a class="btn sm ghost" href="#tareas">${T("Calendario", "Calendar")}</a></div>${
+  tb.innerHTML = `<div style="display:flex;align-items:center;padding:14px 14px 4px"><h2 style="flex:1;font-size:18px">${T("Agenda de los próximos 7 días", "Next 7 days")}</h2><a class="btn sm ghost" href="#tareas">${T("Calendario", "Calendar")}</a></div>${
     occ.length
       ? occ
           .slice(0, 10)

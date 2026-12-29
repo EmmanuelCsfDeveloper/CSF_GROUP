@@ -40,23 +40,23 @@ function cpEtapa(d) {
   if (e === "Cancelada")
     return { k: "can", l: T("Cancelada", "Cancelled"), c: "#6b6b73" };
   if (e === "Recibida")
-    return { k: "rec", l: T("Recibida", "Received"), c: "#1a9b5a" };
+    return { k: "rec", l: T("Recibida", "Received"), c: "#147645" };
   if (e === "Pagada sin recibir")
     return {
       k: "pag",
       l: T("Pagada · por recibir", "Paid · awaiting delivery"),
-      c: "#2f6fdb",
+      c: "#2463ce",
     };
   if (e === "Separada" || e === "En espera")
     return {
       k: "sep",
       l: tr(e),
-      c: e === "Separada" ? "#7a5af8" : "#e08a00",
+      c: e === "Separada" ? "#6743f7" : "#955b00",
     };
   return {
     k: "neg",
     l: T("En negociación", "Negotiating"),
-    c: "#b36a00",
+    c: "#965900",
   };
 }
 
@@ -327,7 +327,7 @@ async function viewCompras(el) {
       "s",
     ),
   )}</b></span></div></div>
-   ${venc.length || pron.length || recS.length || sinCrear.length ? `<div class="card pad" style="margin-bottom:12px;border-left:4px solid #d3121b;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="font:800 14px var(--fd)">${T("Para atender", "To follow up")}</b>${venc.length ? P("#d3121b", `${T("Entrega vencida", "Delivery overdue")}: ${venc.length}`, "pag") : ""}${pron.length ? P("#b36a00", `${T("Llegan en los próximos 7 días", "Arriving within 7 days")}: ${pron.length}`, "sep") : ""}${recS.length ? P("#7a5af8", `${T("Recibidas con saldo por pagar", "Received with balance")}: ${recS.length} · ${money(sum(recS, "s"))}`, "rec") : ""}${sinCrear.length ? P("#2f6fdb", `${T("Recibidas sin crear en Motos", "Received, not in fleet")}: ${sinCrear.length}`, "rec") : ""}</div>` : ""}
+   ${venc.length || pron.length || recS.length || sinCrear.length ? `<div class="card pad" style="margin-bottom:12px;border-left:4px solid #d3121b;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="font:800 14px var(--fd)">${T("Para atender", "To follow up")}</b>${venc.length ? P("#d3121b", `${T("Entrega vencida", "Delivery overdue")}: ${venc.length}`, "pag") : ""}${pron.length ? P("#965900", `${T("Llegan en los próximos 7 días", "Arriving within 7 days")}: ${pron.length}`, "sep") : ""}${recS.length ? P("#6743f7", `${T("Recibidas con saldo por pagar", "Received with balance")}: ${recS.length} · ${money(sum(recS, "s"))}`, "rec") : ""}${sinCrear.length ? P("#2463ce", `${T("Recibidas sin crear en Motos", "Received, not in fleet")}: ${sinCrear.length}`, "rec") : ""}</div>` : ""}
    <div class="kp">${[
      [
        T("Compras en firme", "Committed purchases"),
@@ -338,7 +338,7 @@ async function viewCompras(el) {
      [
        T("Pagado", "Paid"),
        money(sum(firm, "p")),
-       "#1a9b5a",
+       "#147645",
        sum(firm, "v")
          ? Math.round((sum(firm, "p") / sum(firm, "v")) * 100) +
            "% " +
@@ -362,7 +362,7 @@ async function viewCompras(el) {
          R.filter((x) => ["sep", "pag"].includes(x.e.k)),
          "n",
        ),
-       "#2f6fdb",
+       "#2463ce",
        `${sep.length + pag.length} ${T("pedidos", "orders")}`,
      ],
      [
@@ -375,7 +375,7 @@ async function viewCompras(el) {
          ),
          "n",
        ),
-       "#1a9b5a",
+       "#147645",
        money(
          sum(
            rec.filter((x) =>
@@ -393,7 +393,7 @@ async function viewCompras(el) {
      [
        T("Ahorro vs. precio público", "Savings vs list price"),
        money(ahorro),
-       "#7a5af8",
+       "#6743f7",
        T("Compras en firme", "Committed purchases"),
      ],
    ]
@@ -403,20 +403,20 @@ async function viewCompras(el) {
      )
      .join("")}</div>
    <div class="nav">${[
-     ["neg", T("En negociación", "Negotiating"), neg.length, "#b36a00"],
+     ["neg", T("En negociación", "Negotiating"), neg.length, "#965900"],
      [
        "sep",
        T("Separadas / en espera", "Reserved / on hold"),
        sep.length,
-       "#7a5af8",
+       "#6743f7",
      ],
      [
        "pag",
        T("Pagadas por recibir", "Paid · to receive"),
        pag.length,
-       "#2f6fdb",
+       "#2463ce",
      ],
-     ["rec", T("Recibidas", "Received"), rec.length, "#1a9b5a"],
+     ["rec", T("Recibidas", "Received"), rec.length, "#147645"],
      ["can", T("Canceladas", "Cancelled"), can0.length, "#6b6b73"],
      ["todos", T("Todos", "All"), R.length, ""],
    ]
@@ -451,7 +451,7 @@ async function viewCompras(el) {
             : x.e.k === "rec" && d.fRecibida
               ? `${T("Recibida", "Received")} ${fd(d.fRecibida)}`
               : "";
-          return `<tr data-id="${x.r.id}"><td style="max-width:320px"><b>${x.n > 1 ? x.n + " × " : ""}${esc(d.referencia || "—")}</b>${d.color ? ` <span class="small muted">· ${esc(d.color)}</span>` : ""}<div class="small muted">${esc(d.empresa || "")}${d.docsPaga ? " · " + T("Matrícula/SOAT", "Registration") + ": " + esc(d.docsPaga) : ""}</div>${d.placa ? `<div style="margin-top:3px">${plateH(d.placa)} ${x.e.k === "rec" ? (mo ? `<span class="pill green" style="font-size:10.5px">${T("En Motos", "In fleet")} ✓</span>` : `<span class="pill" style="font-size:10.5px;background:#2f6fdb1a;color:#2f6fdb;border-color:#2f6fdb55">${T("Sin crear en Motos", "Not in fleet")}</span>`) : ""}</div>` : ""}</td><td class="small nw">${T("Pedido", "Ordered")} ${fd(d.fPedido)}${ent ? `<div>${ent}</div>` : ""}</td><td class="num nw">${money(x.v)}${x.n > 1 ? `<div class="small muted">${money(num(d.precioCsf))} ${T("c/u", "each")}</div>` : ""}${pub > num(d.precioCsf) ? `<div class="small muted" title="${T("Precio público", "List price")}"><s>${money(pub * x.n)}</s></div>` : ""}</td><td style="min-width:140px"><div class="small">${money(x.p)} · ${pct}%</div><div style="height:6px;background:#eee;border-radius:3px"><div style="height:6px;width:${pct}%;background:${pct >= 100 ? "#1a9b5a" : "#7a5af8"};border-radius:3px"></div></div><div class="small muted" style="margin-top:2px">${ab} ${ab === 1 ? T("pago", "payment") : T("pagos", "payments")}</div></td><td class="num b nw ${x.s > 0.5 ? "" : "muted"}">${money(x.s)}</td><td><span class="pill" style="background:${x.e.c}1a;color:${x.e.c};border-color:${x.e.c}55">${esc(x.e.l)}</span></td><td><div style="display:flex;flex-direction:column;gap:5px;min-width:100px">${can && x.s > 0.5 && x.e.k !== "can" ? `<button class="btn sm pri" data-cab="${x.r.id}">${ic("plus", 13)} ${T("Pago", "Payment")}</button>` : ""}${nl ? `<button class="btn sm" data-cpaso="${x.r.id}">${nl} →</button>` : ""}${x.e.k === "rec" && !mo && lvl("motos") >= 2 ? `<button class="btn sm dark" data-cmk="${x.r.id}">${ic("bike", 13)} ${T("Crear moto", "Add bike")}</button>` : ""}</div></td></tr>`;
+          return `<tr data-id="${x.r.id}"><td style="max-width:320px"><b>${x.n > 1 ? x.n + " × " : ""}${esc(d.referencia || "—")}</b>${d.color ? ` <span class="small muted">· ${esc(d.color)}</span>` : ""}<div class="small muted">${esc(d.empresa || "")}${d.docsPaga ? " · " + T("Matrícula/SOAT", "Registration") + ": " + esc(d.docsPaga) : ""}</div>${d.placa ? `<div style="margin-top:3px">${plateH(d.placa)} ${x.e.k === "rec" ? (mo ? `<span class="pill green" style="font-size:10.5px">${T("En Motos", "In fleet")} ✓</span>` : `<span class="pill" style="font-size:10.5px;background:#2463ce1a;color:#2463ce;border-color:#2463ce55">${T("Sin crear en Motos", "Not in fleet")}</span>`) : ""}</div>` : ""}</td><td class="small nw">${T("Pedido", "Ordered")} ${fd(d.fPedido)}${ent ? `<div>${ent}</div>` : ""}</td><td class="num nw">${money(x.v)}${x.n > 1 ? `<div class="small muted">${money(num(d.precioCsf))} ${T("c/u", "each")}</div>` : ""}${pub > num(d.precioCsf) ? `<div class="small muted" title="${T("Precio público", "List price")}"><s>${money(pub * x.n)}</s></div>` : ""}</td><td style="min-width:140px"><div class="small">${money(x.p)} · ${pct}%</div><div style="height:6px;background:#eee;border-radius:3px"><div style="height:6px;width:${pct}%;background:${pct >= 100 ? "#147645" : "#6743f7"};border-radius:3px"></div></div><div class="small muted" style="margin-top:2px">${ab} ${ab === 1 ? T("pago", "payment") : T("pagos", "payments")}</div></td><td class="num b nw ${x.s > 0.5 ? "" : "muted"}">${money(x.s)}</td><td><span class="pill" style="background:${x.e.c}1a;color:${x.e.c};border-color:${x.e.c}55">${esc(x.e.l)}</span></td><td><div style="display:flex;flex-direction:column;gap:5px;min-width:100px">${can && x.s > 0.5 && x.e.k !== "can" ? `<button class="btn sm pri" data-cab="${x.r.id}">${ic("plus", 13)} ${T("Pago", "Payment")}</button>` : ""}${nl ? `<button class="btn sm" data-cpaso="${x.r.id}">${nl} →</button>` : ""}${x.e.k === "rec" && !mo && lvl("motos") >= 2 ? `<button class="btn sm dark" data-cmk="${x.r.id}">${ic("bike", 13)} ${T("Crear moto", "Add bike")}</button>` : ""}</div></td></tr>`;
         })
         .join(
           "",

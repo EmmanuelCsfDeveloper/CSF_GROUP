@@ -495,7 +495,7 @@ async function computeAlerts() {
     const n = $("#bellN");
     n.textContent = pend.length;
     n.classList.toggle("hide", !pend.length);
-    const navA = $('#nav a[href="#alertas"] .cnt');
+    const navA = $('#nav a[data-r="alertas"] .cnt');
     if (navA) {
       navA.textContent = pend.length;
       navA.classList.toggle("hide", !pend.length);

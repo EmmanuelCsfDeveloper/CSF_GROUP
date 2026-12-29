@@ -40,7 +40,7 @@ async function motoVentas(placa, tipo, d1, d2) {
            (x) => {
              const d = x.r.data,
                c = d.contratoId ? ctr(d.contratoId) : null;
-             return `<tr><td class="nw">${fd(d.fecha)}</td><td>${c ? `<a href="javascript:void 0" data-vct="${c.id}"><b>${esc(c.data.numero)}</b></a>` : esc(d.idVenta || "—")}</td><td><b>${esc(d.cliente || "—")}</b><div class="small muted">${esc(d.doc || "")}</div></td><td class="small">${x.ps
+             return `<tr><td class="nw">${fd(d.fecha)}</td><td>${c ? `<button type="button" class="lk" data-vct="${c.id}"><b>${esc(c.data.numero)}</b></button>` : esc(d.idVenta || "—")}</td><td><b>${esc(d.cliente || "—")}</b><div class="small muted">${esc(d.doc || "")}</div></td><td class="small">${x.ps
                .filter((p) => p.v)
                .map(
                  (p) =>
