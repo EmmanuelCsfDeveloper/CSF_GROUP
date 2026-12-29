@@ -2,7 +2,6 @@ import { render } from "../../app/shell.js";
 import { pedir } from "../../core/consultas.js";
 import { adelantarMods, bySede, load } from "../../core/data.js";
 import { T, tr } from "../../core/i18n.js";
-import { ic } from "../../core/icons.js";
 import { lvl } from "../../core/permissions.js";
 import { S } from "../../core/state.js";
 import { SS } from "../../core/storage.js";
@@ -13,9 +12,7 @@ import {
   curYM,
   diffD,
   errMsg,
-  esc,
   fd,
-  iso,
   money,
   num,
   pd,
@@ -25,6 +22,16 @@ import {
 } from "../../core/utils.js";
 import { danoTotal } from "../../domain/estados.js";
 import { nextDue } from "../../domain/pagos.js";
+import { agrupar } from "./agrupar.js";
+import {
+  alDia,
+  cycleKey,
+  filas,
+  franja,
+  grupoResumido,
+  hastaCuando,
+  recibida,
+} from "./piezas.js";
 import { cajaSaldo } from "../caja/modulo.js";
 import { cvFicha } from "../compraventa/vista.js";
 import { ctEst } from "../contratos/documentos.js";
@@ -41,16 +48,6 @@ import { showDetail } from "../../ui/detail.js";
 import { modal } from "../../ui/modal.js";
 
 /* ================= ALERTS ================= */
-const cycleKey = () => {
-  const n = new Date();
-  if (n.getHours() < 12) {
-    const y = new Date(n);
-    y.setDate(n.getDate() - 1);
-    return iso(y);
-  }
-  return iso(n);
-};
-
 async function loadAcks() {
   if (!S.me) return;
   const { data, error } = await pedir("acks", S.me.email);
@@ -59,16 +56,42 @@ async function loadAcks() {
   for (const r of data || []) S.acks[r.data.key + "|" + r.data.cycle] = r;
 }
 
+/* Las que esperan un "recibida"; las informativas (sev low) no lo piden. */
+const porConfirmar = () =>
+  S.alerts.filter((a) => a.sev !== "low" && !recibida(a));
+
 const MODS_ALERTAS =
   "motos pagos prestamos danos cajas caja depositos contratos reservas partes multas cventa control tareas".split(
     " ",
   );
 
-let _alertBusy = false;
+let _trabajo = null;
+let _otraVez = false;
 
-async function computeAlerts() {
-  if (!S.me || _alertBusy) return;
-  _alertBusy = true;
+/* La promesa termina cuando S.alerts está al día. Si algo cambia a mitad del cálculo (otra sede,
+   un registro nuevo), se repite antes de terminar. */
+function computeAlerts() {
+  if (!S.me) return Promise.resolve();
+  if (_trabajo) {
+    _otraVez = true;
+    return _trabajo;
+  }
+  _trabajo = (async () => {
+    do {
+      _otraVez = false;
+      await calcular();
+    } while (_otraVez);
+  })().finally(() => {
+    _trabajo = null;
+  });
+  return _trabajo;
+}
+
+/* Lo que no se pudo revisar: sin esto, un módulo que no cargó parecería "todo al día". */
+const alertasIncompletas = () =>
+  S.alertsErr || MODS_ALERTAS.some((m) => S.loadErr[m]);
+
+async function calcular() {
   try {
     const A = [];
     const td = today(),
@@ -95,8 +118,9 @@ async function computeAlerts() {
               key: `${k}:${d.placa}:${d[k]}`,
               sev: n <= 2 ? "high" : "med",
               icon: "shield",
-              title: `${lab} · ${d.placa}`,
-              detail: `${d.marca || ""} ${d.modelo || ""} — ${n < 0 ? T("vencido desde el ", "expired on ") + fd(d[k]) : n === 0 ? T("vence hoy", "expires today") : T("vence el ", "expires on ") + fd(d[k]) + ` (${n} ${T("días", "days")})`}`,
+              tipo: lab,
+              placa: d.placa,
+              nota: [d.marca, d.modelo].filter(Boolean).join(" "),
               go: () => motoProfile(r),
               due: d[k],
             });
@@ -116,8 +140,9 @@ async function computeAlerts() {
               key: `imp:${d.placa}:${yr}`,
               sev: n <= 2 ? "high" : "med",
               icon: "cash",
-              title: `${T("Impuesto vehicular", "Vehicle tax")} ${yr} · ${d.placa}`,
-              detail: `${T("Fecha límite", "Deadline")} ${fd(iv)} ${n < 0 ? "(" + T("vencido", "overdue") + ")" : `(${n} ${T("días", "days")})`}`,
+              tipo: T("Impuesto vehicular", "Vehicle tax"),
+              placa: d.placa,
+              nota: [d.marca, d.modelo, yr].filter(Boolean).join(" "),
               go: () => motoProfile(r),
               due: iv,
             });
@@ -142,8 +167,12 @@ async function computeAlerts() {
               key: `pago:${r.id}:${z.k}`,
               sev: n <= 1 ? "high" : "med",
               icon: "repeat",
-              title: `${pgQ(d) ? T("Pago quincenal", "Bi-weekly payment") : T("Pago mensual", "Monthly payment")} · ${d.empresa}`,
-              detail: `${pgQ(d) ? z.lbl + " · " : ""}${d.detalle || tr(d.concepto)} — ${money(z.valor)}${d.referencia ? " · Ref. " + d.referencia : ""} · ${n < 0 ? T("vencido el ", "overdue since ") + fd(due) : n === 0 ? T("se paga HOY", "pay TODAY") : T("vence el ", "due ") + fd(due)}${z.dueOrig ? ` (${T("se adelanta porque el", "moved because")} ${fd(z.dueOrig)} ${pd(z.dueOrig).getDay() === 0 ? T("es domingo", "is Sunday") : T("es festivo", "is a holiday")})` : ""}`,
+              tipo: pgQ(d)
+                ? T("Pago quincenal", "Bi-weekly payment")
+                : T("Pago mensual", "Monthly payment"),
+              quien: d.empresa,
+              nota: `${pgQ(d) ? z.lbl + " · " : ""}${d.detalle || tr(d.concepto)}${d.referencia ? " · Ref. " + d.referencia : ""}${z.dueOrig ? ` · ${T("se adelanta porque el", "moved because")} ${fd(z.dueOrig)} ${pd(z.dueOrig).getDay() === 0 ? T("es domingo", "is Sunday") : T("es festivo", "is a holiday")}` : ""}`,
+              valor: num(z.valor),
               go: () => {
                 location.hash = "#pagos";
               },
@@ -175,8 +204,11 @@ async function computeAlerts() {
             key: `${mod}:${r.id}:${n.n}`,
             sev: k < 0 ? "high" : "med",
             icon: "hand",
-            title: `${lab} · ${r.data.responsable}`,
-            detail: `${T("Cuota", "Installment")} ${n.n} ${money(n.valor)} — ${k < 0 ? T("vencida desde el ", "overdue since ") + fd(n.fecha) : T("vence el ", "due ") + fd(n.fecha)} · ${T("Saldo", "Balance")} ${money(n.saldo)}`,
+            tipo: lab,
+            quien: r.data.responsable,
+            nota: `${T("Cuota", "Installment")} ${n.n} · ${T("saldo", "balance")} ${money(n.saldo)}`,
+            valor: num(n.valor),
+            tel: r.data.cel,
             go: () => showDetail(mod, r),
             due: n.fecha,
           });
@@ -196,8 +228,10 @@ async function computeAlerts() {
             key: `caja:${c.id}:${td.slice(0, 7)}:${Math.max(0, Math.floor(pct / 10))}`,
             sev: s <= 0 ? "high" : "med",
             icon: "cash",
-            title: `${T("Caja menor baja", "Low petty cash")} · ${d.nombre}`,
-            detail: `${T("Saldo", "Balance")} ${money(s)} ${T("de", "of")} ${money(d.capital)} (${Math.round(pct)}%) — ${T("conviene reponerla", "time to replenish")}`,
+            tipo: T("Caja menor baja", "Low petty cash"),
+            quien: d.nombre,
+            nota: `${T("Queda el", "Remaining")} ${Math.round(pct)} % ${T("de", "of")} ${money(d.capital)} · ${T("conviene reponerla", "time to replenish")}`,
+            valor: s,
             go: () => {
               S.params.cj = Object.assign(S.params.cj || { month: curYM() }, {
                 sel: c.id,
@@ -219,8 +253,11 @@ async function computeAlerts() {
               key: `depd:${r.id}:${p.id}:${p.fecha}`,
               sev: p.fecha < td ? "high" : "med",
               icon: "money",
-              title: `${p.fecha < td ? T("Devolución de depósito vencida", "Overdue deposit refund") : T("Devolver depósito hoy", "Refund deposit today")} · ${r.data.cliente}`,
-              detail: `${money(p.valor)} ${T("programado para el", "scheduled on")} ${fd(p.fecha)}${r.data.cel ? " · " + r.data.cel : ""}${r.data.placa ? " · " + r.data.placa : ""}`,
+              tipo: T("Devolución de depósito", "Deposit refund"),
+              quien: r.data.cliente,
+              placa: r.data.placa,
+              valor: num(p.valor),
+              tel: r.data.cel,
               go: () => {
                 location.hash = "#depositos";
                 setTimeout(() => depFicha(r.id), 400);
@@ -238,8 +275,11 @@ async function computeAlerts() {
             key: `cth:${r.id}:${td}`,
             sev: "low",
             icon: "clock",
-            title: `${T("Regresa hoy", "Due today")} · ${r.data.numero} · ${r.data.placa}`,
-            detail: `${r.data.cliente} — ${r.data.hRetorno || ""}${r.data.cel ? " · " + T("envíale un recordatorio por WhatsApp desde el contrato", "send a WhatsApp reminder") : ""}`,
+            tipo: T("Regresa hoy", "Due today"),
+            quien: r.data.cliente,
+            placa: r.data.placa,
+            nota: [r.data.numero, r.data.hRetorno].filter(Boolean).join(" · "),
+            tel: r.data.cel,
             go: () => {
               location.hash = "#contratos";
               setTimeout(() => ctFicha(r.id), 400);
@@ -251,8 +291,11 @@ async function computeAlerts() {
             key: `ctv:${r.id}:${td}`,
             sev: "high",
             icon: "alert",
-            title: `${T("Contrato atrasado", "Overdue contract")} · ${r.data.numero} · ${r.data.placa}`,
-            detail: `${r.data.cliente}${r.data.cel ? " · " + r.data.cel : ""} — ${T("debía regresar el", "was due")} ${fd(r.data.fRetorno)} ${r.data.hRetorno || ""}`,
+            tipo: T("Contrato atrasado", "Overdue contract"),
+            quien: r.data.cliente,
+            placa: r.data.placa,
+            nota: [r.data.numero, r.data.hRetorno].filter(Boolean).join(" · "),
+            tel: r.data.cel,
             go: () => {
               location.hash = "#contratos";
               setTimeout(() => ctFicha(r.id), 400);
@@ -273,11 +316,16 @@ async function computeAlerts() {
               key: `esp:${r.id}:${es.libres.map((m) => m.placa).join(",")}`,
               sev: "high",
               icon: "bell",
-              title: `${T("Lista de espera: moto disponible", "Waitlist: bike available")} · ${d.cliente}`,
-              detail: `${fd(d.fRec)} → ${fd(d.fDev)} — ${T("libre", "free")}: ${es.libres
+              tipo: T(
+                "Lista de espera: moto disponible",
+                "Waitlist: bike available",
+              ),
+              quien: d.cliente,
+              nota: `${fd(d.fRec)} → ${fd(d.fDev)} · ${T("libre", "free")}: ${es.libres
                 .slice(0, 3)
                 .map((m) => m.placa)
-                .join(", ")}${d.cel ? " · " + d.cel : ""}`,
+                .join(", ")}`,
+              tel: d.cel,
               go: () => {
                 S.params.res = Object.assign(S.params.res || {}, {
                   mode: "wait",
@@ -292,8 +340,13 @@ async function computeAlerts() {
               key: `espv:${r.id}`,
               sev: "low",
               icon: "clock",
-              title: `${T("Lista de espera vencida", "Expired waitlist")} · ${d.cliente}`,
-              detail: `${T("Su fecha de recogida", "Pickup date")} (${fd(d.fRec)}) ${T("ya pasó: ciérrala o reprográmala", "has passed: close or reschedule")}`,
+              tipo: T("Lista de espera vencida", "Expired waitlist"),
+              quien: d.cliente,
+              nota: T(
+                "Su fecha de recogida ya pasó: ciérrala o reprográmala",
+                "Pickup date has passed: close or reschedule",
+              ),
+              tel: d.cel,
               go: () => {
                 S.params.res = Object.assign(S.params.res || {}, {
                   mode: "wait",
@@ -314,8 +367,14 @@ async function computeAlerts() {
               key: `pyp:${r.id}`,
               sev: "med",
               icon: "alert",
-              title: `${T("Pico y placa en reserva", "Plate restriction on booking")} · ${d.placa}`,
-              detail: `${d.cliente} — ${T("recoge el", "pickup")} ${fd(d.fRec)} ${d.hRec || ""}`,
+              tipo: T(
+                "Pico y placa en reserva",
+                "Plate restriction on booking",
+              ),
+              quien: d.cliente,
+              placa: d.placa,
+              nota: `${T("Recoge", "Pickup")} ${d.hRec || ""}`,
+              tel: d.cel,
               go: () => showDetail("reservas", r),
               due: d.fRec,
             });
@@ -334,8 +393,10 @@ async function computeAlerts() {
             key: `parte:${r.id}:${nx}`,
             sev: "med",
             icon: "box",
-            title: `${T("Partes con entrega vencida", "Overdue part delivery")} · ${d.nOrden || d.placa || ""}`,
-            detail: `${(d.lineas || [])
+            tipo: T("Partes con entrega vencida", "Overdue part delivery"),
+            quien: d.nOrden || d.proveedor,
+            placa: d.placa,
+            nota: (d.lineas || [])
               .filter(
                 (l) =>
                   LINE_COMING.includes(lineEst(l, d)) &&
@@ -344,9 +405,7 @@ async function computeAlerts() {
               )
               .map((x) => x.parte)
               .slice(0, 4)
-              .join(
-                ", ",
-              )} — ${d.nOrden || d.proveedor || ""} · ${T("esperada el", "expected")} ${fd(nx)}`,
+              .join(", "),
             go: () => {
               S.params.dtab = { t: "p" };
               location.hash = "#danos";
@@ -367,8 +426,12 @@ async function computeAlerts() {
               key: `mulq:${r.id}:${nx.fecha}`,
               sev: "med",
               icon: "ticket",
-              title: `${T("Cuota de fotomulta por cobrar", "Fine installment due")} · ${d.placa}`,
-              detail: `${d.cliente || ""}${d.cel ? " · " + d.cel : ""} — ${T("cuota", "installment")} ${nx.n} · ${money(nx.valor)}`,
+              tipo: T("Cuota de fotomulta por cobrar", "Fine installment due"),
+              quien: d.cliente,
+              placa: d.placa,
+              nota: `${T("Cuota", "Installment")} ${nx.n}`,
+              valor: num(nx.valor),
+              tel: d.cel,
               go: () => {
                 location.hash = "#multas";
                 setTimeout(() => showDetail("multas", r), 400);
@@ -388,8 +451,12 @@ async function computeAlerts() {
             key: `mul:${r.id}:${d.proxContacto}`,
             sev: "med",
             icon: "ticket",
-            title: `${T("Seguimiento de fotomulta", "Fine follow-up")} · ${d.placa}`,
-            detail: `${d.cliente || ""}${d.cel ? " · " + d.cel : ""} — ${d.numero || ""} · ${money(d.valorReal)}`,
+            tipo: T("Seguimiento de fotomulta", "Fine follow-up"),
+            quien: d.cliente,
+            placa: d.placa,
+            nota: d.numero,
+            valor: num(d.valorReal),
+            tel: d.cel,
             go: () => {
               location.hash = "#multas";
               setTimeout(() => showDetail("multas", r), 400);
@@ -413,8 +480,10 @@ async function computeAlerts() {
               key: `cvtr:${r.id}`,
               sev: "med",
               icon: "tag",
-              title: `${T("Traspaso pendiente", "Transfer pending")} · ${r.data.placa}`,
-              detail: `${vt.comprador} — ${T("vendida el", "sold on")} ${fd(vt.fecha)}`,
+              tipo: T("Traspaso pendiente", "Transfer pending"),
+              quien: vt.comprador,
+              placa: r.data.placa,
+              nota: `${T("Vendida el", "Sold on")} ${fd(vt.fecha)}`,
               go: () => {
                 location.hash = "#compraventa";
                 setTimeout(() => cvFicha(r.id), 400);
@@ -433,8 +502,11 @@ async function computeAlerts() {
               key: `cvl:${r.id}:${i}:${l.prox}`,
               sev: "med",
               icon: "users",
-              title: `${T("Seguimiento a interesado", "Lead follow-up")} · ${r.data.placa}`,
-              detail: `${l.nombre}${l.tel ? " · " + l.tel : ""} — ${tr(l.estado)}${l.oferta ? " · " + T("oferta", "offer") + " " + money(l.oferta) : ""}`,
+              tipo: T("Seguimiento a interesado", "Lead follow-up"),
+              quien: l.nombre,
+              placa: r.data.placa,
+              nota: `${tr(l.estado)}${l.oferta ? ` · ${T("oferta", "offer")} ${money(l.oferta)}` : ""}`,
+              tel: l.tel,
               go: () => {
                 location.hash = "#compraventa";
                 setTimeout(() => cvFicha(r.id), 400);
@@ -454,8 +526,9 @@ async function computeAlerts() {
             key: `ctrl:${r.id}:${d.fEstRetorno}`,
             sev: "med",
             icon: "wrench",
-            title: `${T("Retorno vencido", "Overdue return")} · ${d.placa}`,
-            detail: `${d.taller || ""} — ${T("esperada el", "expected")} ${fd(d.fEstRetorno)}`,
+            tipo: T("Retorno de taller vencido", "Overdue shop return"),
+            placa: d.placa,
+            nota: d.taller,
             go: () => showDetail("control", r),
             due: d.fEstRetorno,
           });
@@ -475,8 +548,11 @@ async function computeAlerts() {
               key: `task:${r.id}:${td}`,
               sev: "low",
               icon: "check",
-              title: `${T("Hoy", "Today")}: ${r.data.titulo}`,
-              detail: `${r.data.hora || ""} ${tr(r.data.tipo || "Tarea")}`,
+              tipo: T("Tareas de hoy", "Today's tasks"),
+              quien: r.data.titulo,
+              nota: [r.data.hora, tr(r.data.tipo || "Tarea")]
+                .filter(Boolean)
+                .join(" · "),
               go: () => {
                 location.hash = "#tareas";
               },
@@ -490,9 +566,11 @@ async function computeAlerts() {
       (a, b) =>
         ord[a.sev] - ord[b.sev] || String(a.due).localeCompare(String(b.due)),
     );
+    for (const a of A)
+      a.title = [a.tipo, a.quien || a.placa].filter(Boolean).join(" · ");
     S.alerts = A;
-    const cyc = cycleKey();
-    const pend = A.filter((a) => a.sev !== "low" && !S.acks[a.key + "|" + cyc]);
+    S.alertsErr = false;
+    const pend = porConfirmar();
     const n = $("#bellN");
     n.textContent = pend.length;
     n.classList.toggle("hide", !pend.length);
@@ -501,12 +579,12 @@ async function computeAlerts() {
       navA.textContent = pend.length;
       navA.classList.toggle("hide", !pend.length);
     }
+    document.dispatchEvent(new Event("csf:alertas"));
     maybeNoonPopup(pend);
   } catch (e) {
     /* Corre cada minuto en segundo plano: un dato dañado no debe llenar la pantalla de avisos */
     console.warn(e);
-  } finally {
-    _alertBusy = false;
+    S.alertsErr = true;
   }
 }
 
@@ -520,7 +598,8 @@ function maybeNoonPopup(pend) {
   const shownKey = "csf_noon_" + S.me.email + "_" + cycleKey();
   if (SS.getItem(shownKey)) return;
   SS.setItem(shownKey, 1);
-  showAlertsModal(true);
+  /* Quien ya está en la pantalla de alertas no necesita la ventana encima */
+  if (S.route !== "alertas") showAlertsModal();
   try {
     if ("Notification" in window && Notification.permission === "granted")
       new Notification("CSF · " + T("Alertas pendientes", "Pending alerts"), {
@@ -540,98 +619,83 @@ async function ackAlert(keys) {
       module: "ack",
       data: { key: k, cycle: cyc, at: new Date().toISOString() },
     }));
-  if (!rows.length) return;
+  if (!rows.length) return true;
   const { data, error } = await SB.from("records").insert(rows).select();
-  if (error) return toast(errMsg(error), 1);
+  if (error) {
+    toast(errMsg(error), 1);
+    return false;
+  }
   for (const r of data) S.acks[r.data.key + "|" + r.data.cycle] = r;
   computeAlerts();
+  return true;
 }
 
-function alertsHtml(list, withAck) {
-  const cyc = cycleKey();
-  return list
-    .map((a) => {
-      const acked = !!S.acks[a.key + "|" + cyc];
-      return `<div class="alert-row ${a.sev}" style="${acked ? "opacity:.55" : ""}"><div class="ic">${ic(a.icon)}</div><div style="min-width:0"><div class="t">${esc(a.title)}</div><div class="d">${esc(a.detail)}</div></div><div class="acts"><button class="btn sm" data-go="${esc(a.key)}">${T("Ver", "View")}</button>${withAck && a.sev !== "low" ? (acked ? `<span class="pill green">${T("Revisada", "Reviewed")}</span>` : `<button class="btn sm dark" data-ack="${esc(a.key)}">${T("Confirmar recibido", "Acknowledge")}</button>`) : ""}</div></div>`;
-    })
-    .join("");
-}
-
-function showAlertsModal(noon) {
-  const cyc = cycleKey();
-  const pend = S.alerts.filter(
-    (a) => a.sev !== "low" && !S.acks[a.key + "|" + cyc],
-  );
-  if (!pend.length && noon) return;
+/* ---------- Ventana del mediodía y de la campana ---------- */
+function showAlertsModal() {
   const body = document.createElement("div");
   const draw = () => {
-    const p = S.alerts.filter(
-      (a) => a.sev !== "low" && !S.acks[a.key + "|" + cyc],
-    );
-    body.innerHTML = `<p class="muted" style="margin:0 0 12px">${T("Estas alertas aparecen todos los días a las 12:00 m. hasta que confirmes que las recibiste.", "These alerts show every day at 12:00 pm until you acknowledge them.")}</p><div class="card">${p.length ? alertsHtml(p, true) : `<div class="empty">${T("Todo revisado por hoy.", "All reviewed for today.")}</div>`}</div>`;
+    const p = porConfirmar();
+    body.innerHTML = p.length
+      ? `${franja(p, {})}<p class="small muted" style="margin:8px 0">${T("Confírmalas y no volverán a avisar hasta", "Acknowledge them and they stay quiet until")} ${hastaCuando()}.</p>${
+          p.length > 8
+            ? agrupar(p, "asunto").map(grupoResumido).join("")
+            : filas(p, { tipo: true })
+        }`
+      : alDia();
   };
   draw();
-  const m = modal(`${T("Alertas del día", "Today’s alerts")}`, body, {
-    foot: `<button class="btn" data-x>${T("Cerrar", "Close")}</button><button class="btn pri" data-all>${T("Confirmar todas", "Acknowledge all")}</button>`,
+  const m = modal(T("Alertas del día", "Today’s alerts"), body, {
+    foot: `<button class="btn" data-all>${T("Confirmar todas", "Acknowledge all")}</button><button class="btn pri" data-abrir>${T("Abrir alertas", "Open alerts")}</button>`,
   });
   m.dataset.noon = 1;
+  const abrir = (filtro) => {
+    m.remove();
+    S.params.alr = {
+      ...S.params.alr,
+      ver: "pend",
+      b: "",
+      c: "",
+      t: "",
+      q: "",
+      ...filtro,
+    };
+    if (S.route === "alertas") render();
+    else location.hash = "#alertas";
+  };
   body.onclick = async (e) => {
-    const a = e.target.closest("[data-ack]");
-    if (a) {
-      await ackAlert([a.dataset.ack]);
+    const b = (k) => e.target.closest(`[data-${k}]`)?.dataset;
+    let x;
+    if ((x = b("ack"))) {
+      await ackAlert([x.ack]);
       draw();
-      return;
-    }
-    const g = e.target.closest("[data-go]");
-    if (g) {
-      const al = S.alerts.find((x) => x.key === g.dataset.go);
+    } else if ((x = b("ackg"))) {
+      await ackAlert(
+        porConfirmar()
+          .filter((a) => a.tipo === x.ackg)
+          .map((a) => a.key),
+      );
+      draw();
+    } else if ((x = b("alt"))) abrir({ t: x.alt });
+    else if ((x = b("alb"))) abrir({ b: x.alb });
+    else if ((x = b("go"))) {
+      const al = S.alerts.find((y) => y.key === x.go);
       m.remove();
       al && al.go();
     }
   };
+  $("[data-abrir]", m).onclick = () => abrir({});
   $("[data-all]", m).onclick = unaVez(async () => {
-    await ackAlert(S.alerts.filter((a) => a.sev !== "low").map((a) => a.key));
+    if (!(await ackAlert(porConfirmar().map((a) => a.key)))) return;
     m.remove();
     toast(T("Alertas confirmadas", "Alerts acknowledged"));
   });
 }
 
-function viewAlertas(el) {
-  const A = S.alerts;
-  el.innerHTML = `<div class="page-h"><div><p>${T("SOAT, técnico-mecánica, seguro e impuesto (8 días antes), pagos mensuales, cuotas de daños y préstamos, pico y placa en reservas y retornos de taller vencidos.", "SOAT, inspection, insurance and tax (8 days ahead), monthly payments, damage and loan installments, plate restrictions on bookings and overdue shop returns.")}</p></div><div style="display:flex;gap:8px;flex-wrap:wrap">${"Notification" in window && Notification.permission !== "granted" ? `<button class="btn" data-np>${ic("bolt", 16)} ${T("Activar notificaciones", "Enable notifications")}</button>` : ""}<button class="btn pri" data-all>${T("Confirmar todas", "Acknowledge all")}</button></div></div>
-  <div class="card">${A.length ? alertsHtml(A, true) : `<div class="empty"><h3>${T("Sin alertas", "No alerts")}</h3>${T("Todo al día.", "All up to date.")}</div>`}</div>`;
-  el.onclick = async (e) => {
-    const a = e.target.closest("[data-ack]");
-    if (a) {
-      await ackAlert([a.dataset.ack]);
-      viewAlertas(el);
-      return;
-    }
-    const g = e.target.closest("[data-go]");
-    if (g) {
-      const al = A.find((x) => x.key === g.dataset.go);
-      al && al.go();
-      return;
-    }
-    if (e.target.closest("[data-all]")) {
-      await ackAlert(A.filter((a) => a.sev !== "low").map((a) => a.key));
-      viewAlertas(el);
-    }
-    if (e.target.closest("[data-np]")) {
-      await Notification.requestPermission();
-      viewAlertas(el);
-    }
-  };
-}
-
 export {
-  cycleKey,
   loadAcks,
-  _alertBusy,
+  alertasIncompletas,
   computeAlerts,
   maybeNoonPopup,
   ackAlert,
-  alertsHtml,
   showAlertsModal,
-  viewAlertas,
 };

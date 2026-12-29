@@ -5,7 +5,6 @@ import { can, isSuper, lvl } from "../core/permissions.js";
 import { MODS } from "../core/registro.js";
 import { S } from "../core/state.js";
 import { $ } from "../core/utils.js";
-import { viewAlertas } from "../features/alertas/index.js";
 import { viewClientes } from "../features/clientes/vista.js";
 import { viewCompraventa } from "../features/compraventa/vista.js";
 import { viewControl } from "../features/control/vista.js";
@@ -68,7 +67,7 @@ const ROUTES = {
     t: ["Alertas", "Alerts"],
     icon: "bolt",
     g: 0,
-    fn: viewAlertas,
+    fn: perezosa(() => import("../features/alertas/vista.js"), "viewAlertas"),
     show: () => true,
     cnt: 1,
   },

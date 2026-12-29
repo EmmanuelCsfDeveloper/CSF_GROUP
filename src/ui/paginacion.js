@@ -13,7 +13,7 @@ import { fmtN } from "../core/utils.js";
 const TAMANOS = [10, 25, 50, 100, 200];
 const TAM_DEF = 25;
 const LS_TAM = "csf_pag_tam";
-const TARJETAS = ".kc,.alert-row,.actrow,[data-trip]";
+const TARJETAS = ".kc,.al,.alert-row,.actrow,[data-trip]";
 
 const PAGINAS = new Map();
 const PAG_VENTANAS = new WeakMap();

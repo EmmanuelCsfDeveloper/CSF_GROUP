@@ -17,7 +17,8 @@ import {
 } from "../../core/utils.js";
 import { danoEstado, danoTotal, multaStage } from "../../domain/estados.js";
 import { sumL } from "../../domain/pagos.js";
-import { ackAlert, alertsHtml, computeAlerts } from "../alertas/index.js";
+import { ackAlert, computeAlerts } from "../alertas/index.js";
+import { filas } from "../alertas/piezas.js";
 import { gEmp } from "../gastos/por-empresa.js";
 import { iEmp } from "../ingresos/por-empresa.js";
 import { RES_ACTIVE } from "../reservas/modulo.js";
@@ -150,7 +151,7 @@ async function viewDash(el) {
     .join("")}</div>`;
   await computeAlerts();
   const al = S.alerts.slice(0, 8);
-  h += `<div class="grid g2" style="margin-top:16px;align-items:start"><div class="card"><div style="display:flex;align-items:center;padding:14px 14px 4px"><h2 style="flex:1;font-size:18px">${T("Alertas", "Alerts")}</h2><a class="btn sm ghost" href="#alertas">${T("Ver todas", "See all")}</a></div>${al.length ? alertsHtml(al, true) : `<div class="empty">${T("Sin alertas pendientes.", "No pending alerts.")}</div>`}</div><div class="card" data-today></div></div>`;
+  h += `<div class="grid g2" style="margin-top:16px;align-items:start"><div class="card"><div style="display:flex;align-items:center;padding:14px 14px 4px"><h2 style="flex:1;font-size:18px">${T("Alertas", "Alerts")}</h2><a class="btn sm ghost" href="#alertas">${T("Ver todas", "See all")}</a></div>${al.length ? filas(al, { tipo: true, sinFecha: true }) : `<div class="empty">${T("Sin alertas pendientes.", "No pending alerts.")}</div>`}</div><div class="card" data-today></div></div>`;
   el.innerHTML = h;
   el.onclick = async (e) => {
     const b = e.target.closest("[data-href]");

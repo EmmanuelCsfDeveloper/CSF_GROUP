@@ -551,7 +551,10 @@ function installInicioActividad() {
     ROUTES.inicio.fn = async (el) => {
       await f(el);
       if (isSuper() && el.isConnected) {
+        /* Si Inicio se pintó dos veces a la vez, queda un solo panel */
+        el.querySelector("[data-act-panel]")?.remove();
         const box = document.createElement("div");
+        box.dataset.actPanel = "";
         el.appendChild(box);
         actividadPanel(box);
       }
