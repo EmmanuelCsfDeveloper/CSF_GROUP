@@ -1,0 +1,349 @@
+/* ---------- Generic UI ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: var(--rs);
+  padding: 8px 14px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--text);
+}
+.btn:hover {
+  border-color: var(--g3);
+}
+.btn svg {
+  width: 16px;
+  height: 16px;
+}
+.btn.pri {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+.btn.pri:hover {
+  background: var(--red2);
+}
+.btn.dark {
+  background: var(--black);
+  border-color: var(--black);
+  color: #fff;
+}
+.btn.ghost {
+  border-color: transparent;
+  background: transparent;
+}
+.btn.ghost:hover {
+  background: var(--g1);
+}
+.btn.sm {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+.btn.danger {
+  color: var(--red);
+  border-color: #f2c4c6;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.toolbar .sp {
+  flex: 1;
+}
+.search {
+  position: relative;
+  flex: 1 1 220px;
+  max-width: 340px;
+}
+.search input {
+  width: 100%;
+  padding: 8px 12px 8px 34px;
+  border: 1px solid var(--line);
+  border-radius: var(--rs);
+  background: #fff;
+}
+.search svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: var(--g5);
+}
+.inp,
+.toolbar select,
+.toolbar input[type="month"],
+.toolbar input[type="date"] {
+  border: 1px solid var(--line);
+  border-radius: var(--rs);
+  padding: 8px 10px;
+  background: #fff;
+  min-width: 0;
+}
+.page-h {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.page-h p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  max-width: 70ch;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.card.pad {
+  padding: 16px;
+}
+.grid {
+  display: grid;
+  gap: 14px;
+}
+.g2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.g3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.g4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 1100px) {
+  .g4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .g3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .g2,
+  .g3,
+  .g4 {
+    grid-template-columns: 1fr;
+  }
+}
+.kpi {
+  padding: 14px 16px;
+  position: relative;
+  overflow: hidden;
+}
+.kpi .l {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.kpi .v {
+  font: 700 30px/1.1 var(--fd);
+  margin-top: 4px;
+}
+.kpi .s {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.kpi.hot .v {
+  color: var(--red);
+}
+.kpi button {
+  all: unset;
+  cursor: pointer;
+  position: absolute;
+  inset: 0;
+}
+.tbl-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: #fff;
+}
+table.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.tbl th {
+  position: sticky;
+  top: 0;
+  background: #fafafa;
+  text-align: left;
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--g7);
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+.tbl td {
+  padding: 9px 12px;
+  border-bottom: 1px solid #efefef;
+  vertical-align: top;
+}
+.tbl tr:last-child td {
+  border-bottom: 0;
+}
+.tbl tbody tr {
+  cursor: pointer;
+}
+.tbl tbody tr:hover td {
+  background: #fbfbfb;
+}
+.tbl td.num,
+.tbl th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tbl td.nw {
+  white-space: nowrap;
+}
+.tbl tfoot td {
+  font-weight: 700;
+  background: #fafafa;
+  border-top: 1px solid var(--line);
+}
+.plate {
+  display: inline-block;
+  font: 700 13.5px/1 var(--fd);
+  letter-spacing: 0.8px;
+  background: #ffd200;
+  color: #000;
+  border: 1.5px solid #000;
+  border-radius: 4px;
+  padding: 3px 6px 2px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 2px 9px;
+  background: var(--g1);
+  color: var(--g9);
+  white-space: nowrap;
+}
+.pill.red {
+  background: var(--redbg);
+  color: var(--red2);
+}
+.pill.green {
+  background: var(--greenbg);
+  color: var(--green);
+}
+.pill.amber {
+  background: var(--amberbg);
+  color: var(--amber);
+}
+.pill.blue {
+  background: var(--bluebg);
+  color: var(--blue);
+}
+.pill.dark {
+  background: var(--black);
+  color: #fff;
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 12.5px;
+}
+.b {
+  font-weight: 700;
+}
+.r {
+  color: var(--red);
+}
+.right {
+  text-align: right;
+}
+.empty {
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--muted);
+}
+.empty h3 {
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+.tabs button {
+  border: 0;
+  background: none;
+  padding: 9px 14px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  white-space: nowrap;
+}
+.tabs button.on {
+  color: var(--text);
+  border-color: var(--red);
+}
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: var(--rs);
+  overflow: hidden;
+  background: #fff;
+}
+.seg button {
+  border: 0;
+  background: none;
+  padding: 7px 12px;
+  font-weight: 600;
+  font-size: 13.5px;
+  cursor: pointer;
+  color: var(--muted);
+}
+.seg button.on {
+  background: var(--black);
+  color: #fff;
+}
+.bar {
+  height: 6px;
+  background: var(--g2);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--red);
+}
+.bar.ok i {
+  background: var(--green);
+}

@@ -1,0 +1,311 @@
+import { motoBy } from "../../core/data.js";
+import { T } from "../../core/i18n.js";
+import { can, isSuper, myLoc } from "../../core/permissions.js";
+import { S } from "../../core/state.js";
+import { SB } from "../../core/supabase.js";
+import {
+  $,
+  errMsg,
+  esc,
+  mIn,
+  money,
+  moneyFmt,
+  num,
+  plateN,
+  sedeN,
+  toast,
+} from "../../core/utils.js";
+import { invProd, invStock } from "./datos.js";
+import { KIND } from "./vista.js";
+import { CB_SRC } from "../../ui/combo.js";
+import { confirmBox, modal } from "../../ui/modal.js";
+
+function invMoveForm(type, prod, done) {
+  const locs = myLoc() === "ALL" ? ["MED", "BOG"] : [myLoc()];
+  const TT = {
+    consumo: T("Consumo para taller", "Shop consumption"),
+    venta: T("Venta de artículo", "Item sale"),
+    entrada: T("Entrada de inventario", "Stock receipt"),
+    traslado: T("Traslado entre sedes", "Transfer between locations"),
+    ajuste: T("Ajuste de inventario", "Stock adjustment"),
+  };
+  const opts = S.inv.prods.filter(
+    (p) =>
+      !p.archived &&
+      (type !== "consumo" || ["interno", "mixto"].includes(p.kind)) &&
+      (type !== "venta" || ["venta", "mixto"].includes(p.kind)),
+  );
+  if (!opts.length)
+    return toast(
+      T(
+        "No hay artículos que permitan este movimiento",
+        "No items allow this movement",
+      ),
+      1,
+    );
+  CB_SRC.invMv = () =>
+    opts
+      .slice()
+      .sort((a, b) =>
+        String(a.desc).localeCompare(String(b.desc), "es", {
+          numeric: true,
+        }),
+      )
+      .map((p) => [
+        p.id,
+        `${p.desc}${p.code ? " · " + p.code : ""} (MED ${invStock(p, "MED")} / BOG ${invStock(p, "BOG")})`,
+        [p.cat, p.subcat, p.brand, (p.app || []).join(" "), p.notes]
+          .filter(Boolean)
+          .join(" "),
+      ]);
+  const p0 = prod && opts.find((x) => x.id === prod.id);
+  const h = `<form class="form"><div class="f w4"><label>${T("Artículo (escribe nombre, código, marca o moto)", "Item (type name, code, brand or bike)")} <span class="req">*</span></label><div class="cb" data-src="invMv" data-cbk="p"><input class="cb-in" autocomplete="off" placeholder="${esc(T("Escribe para buscar el artículo…", "Type to search the item…"))}" value="${p0 ? esc(p0.desc + (p0.code ? " · " + p0.code : "")) : ""}"><input type="hidden" data-p data-c="p" value="${p0 ? p0.id : ""}"></div></div>
+  <div class="f w2"><label>${type === "traslado" ? T("Desde", "From") : T("Sede", "Location")}</label><select data-l>${locs.map((l) => `<option value="${l}" ${S.sede === l ? "selected" : ""}>${sedeN(l)}</option>`).join("")}</select></div>
+  ${type === "traslado" ? `<div class="f w2"><label>${T("Hacia", "To")}</label><select data-to>${["BOG", "MED"].map((l) => `<option value="${l}">${sedeN(l)}</option>`).join("")}</select></div>` : ""}
+  <div class="f w2"><label>${T("Cantidad", "Quantity")} <span class="req">*</span></label><input data-q inputmode="numeric" value="1"><div class="hint">${type === "ajuste" ? T("Usa negativo para restar", "Use negative to subtract") : ""}</div></div>
+  ${type === "consumo" ? `<div class="f w2"><label>${T("Placa", "Plate")} ${isSuper() ? `<span class="muted small">(${T("opcional", "optional")})</span>` : '<span class="req">*</span>'}</label><input data-plate list="dlpl" style="text-transform:uppercase" placeholder="${isSuper() ? T("Registrada, externa o vacía", "Registered, external or empty") : T("Placa de una moto registrada", "Registered bike plate")}"><datalist id="dlpl">${S.motos.map((m) => `<option value="${m.placa}">${esc(m.marca + " " + m.modelo)}</option>`).join("")}</datalist></div>` : ""}
+  ${type === "venta" ? `<div class="f w2"><label>${T("Descuento %", "Discount %")}</label><input data-disc inputmode="decimal" value="0"><div class="hint" data-dh></div></div><div class="f w3"><label>${T("Cliente", "Customer")}</label><input data-cli></div><div class="f w1"><label>${T("IVA % incluido", "VAT % incl.")}</label><input data-ivav inputmode="decimal" placeholder="0"></div><div class="f w2"><label class="chk" style="margin-top:22px"><input type="checkbox" data-obs> ${T("Es un obsequio (valor $0 para el cliente)", "It is a gift (no charge)")}</label></div>` : ""}
+  ${type === "entrada" ? `<div class="f w2"><label>${T("Proveedor / factura", "Supplier / invoice")}</label><input data-sup></div>` : ""}
+  ${type === "ajuste" ? `<div class="f w4"><label>${T("Motivo (obligatorio)", "Reason (required)")}</label><input data-reason></div>` : ""}
+  <div class="f w6"><label>${T("Nota", "Note")}</label><input data-note></div><div class="f w6 small muted" data-info></div></form>`;
+  const m = modal(TT[type], h, {
+    foot: `<button class="btn" data-x>${T("Cancelar", "Cancel")}</button><button class="btn pri" data-ok>${T("Registrar", "Record")}</button>`,
+  });
+  const info = () => {
+    const p = invProd($("[data-p]", m).value),
+      l = $("[data-l]", m).value;
+    if (!p) return;
+    $("[data-info]", m).innerHTML =
+      `${T("Disponible en", "Available at")} ${sedeN(l)}: <b>${invStock(p, l)}</b>${p.price ? ` · ${T("Precio", "Price")} ${money(p.price)} · ${T("Desc. máx", "Max disc.")} ${p.maxDisc || 0}%` : ""}`;
+    const dh = $("[data-dh]", m);
+    if (dh) {
+      const ob = $("[data-obs]", m);
+      if (ob && !num(p.price) && !ob.dataset.auto) {
+        ob.checked = true;
+        ob.dataset.auto = 1;
+      }
+      if (ob && num(p.price) && ob.dataset.auto === "1") {
+        ob.checked = false;
+        ob.dataset.auto = "";
+      }
+      const dsc = num($("[data-disc]", m).value);
+      dh.textContent =
+        (ob && ob.checked) || !num(p.price)
+          ? T(
+              "Obsequio: se descuenta del inventario con valor $0",
+              "Gift: deducted from stock at $0",
+            )
+          : T("Total: ", "Total: ") +
+            money(
+              Math.round(p.price * (1 - dsc / 100)) *
+                num($("[data-q]", m).value),
+            );
+    }
+  };
+  m.addEventListener("input", info);
+  m.addEventListener("change", info);
+  info();
+  $("[data-ok]", m).onclick = async () => {
+    const p = $("[data-p]", m).value;
+    const data = { note: $("[data-note]", m).value };
+    if (!p)
+      return toast(
+        T(
+          "Busca y elige el artículo de la lista",
+          "Search and pick the item from the list",
+        ),
+        1,
+      );
+    if (type === "consumo") {
+      const pl = plateN($("[data-plate]", m).value);
+      const mo = pl ? motoBy(pl) : null;
+      if (isSuper()) {
+        if (
+          pl &&
+          !mo &&
+          !(await confirmBox(
+            T(
+              `La placa <b>${esc(pl)}</b> no está registrada en el sistema. El consumo se descontará del inventario, pero no aparecerá en ninguna hoja de vida. ¿Continuar?`,
+              `Plate <b>${esc(pl)}</b> is not registered. The consumption will be deducted but won't appear in any service record. Continue?`,
+            ),
+          ))
+        )
+          return;
+        data.plate = pl || "";
+        data.bike = mo
+          ? mo.marca + " " + mo.modelo
+          : pl
+            ? T("Moto externa", "External bike")
+            : T("Sin placa", "No plate");
+        if (!pl) data.sinPlaca = true;
+        else if (!mo) data.externa = true;
+      } else {
+        if (!pl)
+          return toast(T("La placa es obligatoria", "Plate is required"), 1);
+        if (!mo)
+          return toast(
+            T(
+              "La placa debe ser de una moto registrada en el sistema",
+              "The plate must belong to a registered bike",
+            ),
+            1,
+          );
+        data.plate = pl;
+        data.bike = mo.marca + " " + mo.modelo;
+      }
+      data.source = "inventario";
+    }
+    if (type === "venta") {
+      data.disc = num($("[data-disc]", m).value);
+      data.customer = $("[data-cli]", m).value;
+      const ob = $("[data-obs]", m);
+      if (ob && ob.checked) {
+        data.obsequio = true;
+        data.disc = 0;
+      }
+      const iv = $("[data-ivav]", m);
+      if (iv && num(iv.value)) data.ivaPct = num(iv.value);
+    }
+    if (type === "entrada") data.supplier = $("[data-sup]", m).value;
+    if (type === "ajuste") data.reason = $("[data-reason]", m).value;
+    const row = {
+      type,
+      product_id: p,
+      loc: $("[data-l]", m).value,
+      qty: num($("[data-q]", m).value),
+      data,
+    };
+    if (type === "traslado") row.to_loc = $("[data-to]", m).value;
+    const { error } = await SB.from("movements").insert(row);
+    if (error) return toast(errMsg(error), 1);
+    m.remove();
+    toast(
+      type === "consumo" && motoBy(data.plate)
+        ? T(
+            "Consumo registrado y cargado a la hoja de vida de ",
+            "Consumption recorded and added to the service record of ",
+          ) + data.plate
+        : T("Movimiento registrado", "Movement recorded"),
+    );
+    S.inv.stale = true;
+    done && done();
+  };
+}
+
+function invProductForm(p, done) {
+  const isNew = !p;
+  p = p || {
+    kind: "interno",
+    unit: "Unidad",
+    pcs: 1,
+    base: { MED: 0, BOG: 0 },
+    min: { MED: 0, BOG: 0 },
+    app: [],
+  };
+  const cost = S.inv.cost[p.id];
+  const h = `<form class="form"><div class="f w4"><label>${T("Descripción", "Description")} *</label><input data-k="desc" value="${esc(p.desc)}"></div><div class="f w2"><label>${T("Código", "Code")}</label><input data-k="code" value="${esc(p.code)}"></div>
+  <div class="f"><label>${T("Tipo", "Type")}</label><select data-k="kind">${Object.entries(
+    KIND(),
+  )
+    .map(
+      ([k, v]) =>
+        `<option value="${k}" ${p.kind === k ? "selected" : ""}>${v}</option>`,
+    )
+    .join(
+      "",
+    )}</select></div><div class="f"><label>${T("Categoría", "Category")}</label><input data-k="cat" value="${esc(p.cat)}"></div><div class="f"><label>${T("Subcategoría", "Subcategory")}</label><input data-k="subcat" value="${esc(p.subcat)}"></div>
+  <div class="f"><label>${T("Marca", "Brand")}</label><input data-k="brand" value="${esc(p.brand)}"></div><div class="f"><label>${T("Unidad", "Unit")}</label><input data-k="unit" value="${esc(p.unit)}"></div><div class="f"><label>${T("Piezas por unidad", "Pieces per unit")}</label><input data-k="pcs" value="${esc(p.pcs)}"></div>
+  <div class="f w6"><label>${T("Aplicación (vehículos, separados por coma)", "Fitment (comma separated)")}</label><input data-k="app" value="${esc((p.app || []).join(", "))}"></div>
+  <div class="f"><label>${T("Precio de venta", "Sale price")}</label><input data-k="price" data-money value="${p.price ? mIn(p.price) : ""}"></div><div class="f"><label>${T("Descuento máx. %", "Max discount %")}</label><input data-k="maxDisc" value="${esc(p.maxDisc ?? 0)}"></div>
+  ${can("viewCost") ? `<div class="f"><label>${T("Precio de compra", "Purchase cost")} 🔒</label><input data-cost data-money value="${cost != null ? mIn(cost) : ""}"></div>` : ""}
+  <div class="f"><label>${T("Mínimo Medellín", "Min Medellín")}</label><input data-k="minMED" value="${num((p.min || {}).MED)}"></div><div class="f"><label>${T("Mínimo Bogotá", "Min Bogotá")}</label><input data-k="minBOG" value="${num((p.min || {}).BOG)}"></div>
+  ${isNew ? `<div class="f"><label>${T("Cantidad inicial Medellín", "Opening qty Medellín")}</label><input data-k="baseMED" value="0"></div><div class="f"><label>${T("Cantidad inicial Bogotá", "Opening qty Bogotá")}</label><input data-k="baseBOG" value="0"></div>` : ""}
+  <div class="f"><label>${T("Ubicación en Medellín", "Location in Medellín")}</label><input data-k="ubMED" list="ublist" value="${esc((p.ubicacion || {}).MED || "")}"></div><div class="f"><label>${T("Ubicación en Bogotá", "Location in Bogotá")}</label><input data-k="ubBOG" list="ublist" value="${esc((p.ubicacion || {}).BOG || "")}"><datalist id="ublist">${[...new Set(S.inv.prods.flatMap((x) => Object.values(x.ubicacion || {})).filter(Boolean))].map((u) => `<option value="${esc(u)}">`).join("")}</datalist></div><div class="f"><label>${T("Estado", "Condition")}</label><select data-k="condicion"><option value="Nuevo" ${p.condicion !== "Usado" ? "selected" : ""}>${T("Nuevo", "New")}</option><option value="Usado" ${p.condicion === "Usado" ? "selected" : ""}>${T("Usado", "Used")}</option></select></div>
+  <div class="f w6"><label>${T("Notas", "Notes")}</label><input data-k="notes" value="${esc(p.notes)}"></div></form>`;
+  const m = modal(
+    isNew ? T("Nuevo artículo", "New item") : T("Editar artículo", "Edit item"),
+    h,
+    {
+      foot: `${!isNew ? `<button class="btn danger" data-arch>${T("Archivar", "Archive")}</button>` : ""}<span style="flex:1"></span><button class="btn" data-x>${T("Cancelar", "Cancel")}</button><button class="btn pri" data-ok>${T("Guardar", "Save")}</button>`,
+    },
+  );
+  m.addEventListener("input", (e) => {
+    if (e.target.matches("[data-money]")) {
+      moneyFmt(e.target, e);
+    }
+  });
+  const save = async (arch) => {
+    const g = (k) => $(`[data-k="${k}"]`, m)?.value ?? "";
+    const d = Object.assign({}, p);
+    delete d.id;
+    Object.assign(d, {
+      desc: g("desc").trim(),
+      code: g("code").trim(),
+      kind: g("kind"),
+      cat: g("cat"),
+      subcat: g("subcat"),
+      brand: g("brand"),
+      unit: g("unit"),
+      pcs: num(g("pcs")) || 1,
+      app: g("app")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      price: num(g("price")),
+      maxDisc: num(g("maxDisc")),
+      notes: g("notes"),
+      min: { MED: num(g("minMED")), BOG: num(g("minBOG")) },
+      ubicacion: Object.fromEntries(
+        [
+          ["MED", g("ubMED").trim()],
+          ["BOG", g("ubBOG").trim()],
+        ].filter((x) => x[1]),
+      ),
+      condicion: g("condicion") || "Nuevo",
+      updatedAt: new Date().toISOString(),
+      updatedBy: S.me.email,
+    });
+    if (isNew) {
+      d.base = { MED: num(g("baseMED")), BOG: num(g("baseBOG")) };
+      d.createdAt = d.updatedAt;
+      d.archived = false;
+    }
+    if (arch) d.archived = true;
+    if (!d.desc)
+      return toast(
+        T("La descripción es obligatoria", "Description is required"),
+        1,
+      );
+    const id = isNew ? "p" + Date.now().toString(36) : p.id;
+    const { error } = await SB.from("products").upsert({ id, data: d });
+    if (error) return toast(errMsg(error), 1);
+    const c = $("[data-cost]", m);
+    if (c && c.value !== "") {
+      await SB.from("costs").upsert({
+        product_id: id,
+        cost: num(c.value),
+        note: "",
+      });
+    }
+    m.remove();
+    toast(T("Guardado", "Saved"));
+    S.inv.stale = true;
+    done && done();
+  };
+  $("[data-ok]", m).onclick = () => save(false);
+  const a = $("[data-arch]", m);
+  if (a)
+    a.onclick = async () => {
+      if (
+        await confirmBox(
+          T(
+            "¿Archivar este artículo? Dejará de aparecer en el inventario.",
+            "Archive this item? It will no longer appear in inventory.",
+          ),
+        )
+      )
+        save(true);
+    };
+}
+
+export { invMoveForm, invProductForm };

@@ -1,0 +1,93 @@
+:root {
+  --black: #000;
+  --ink: #161616;
+  --g9: #2b2b2b;
+  --g7: #555;
+  --g5: #8a8a8a;
+  --g3: #c9c9c9;
+  --g2: #e4e4e4;
+  --g1: #f3f3f3;
+  --white: #fff;
+  --red: #d3121b;
+  --red2: #a80d14;
+  --redbg: #fdecec;
+  --amber: #b86e00;
+  --amberbg: #fff4e0;
+  --green: #13804a;
+  --greenbg: #e7f5ed;
+  --blue: #1f5fbf;
+  --bluebg: #e9f0fb;
+  --bg: #f3f3f3;
+  --card: #fff;
+  --text: #161616;
+  --muted: #6b6b6b;
+  --line: #e4e4e4;
+  --r: 10px;
+  --rs: 6px;
+  --side: 252px;
+  --fd: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+  --fb: "Barlow", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+}
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+html {
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+  height: 100%;
+}
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.45 var(--fb);
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+a {
+  color: var(--red);
+}
+h1,
+h2,
+h3 {
+  font-family: var(--fd);
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  margin: 0;
+  line-height: 1.1;
+}
+h1 {
+  font-size: 30px;
+}
+h2 {
+  font-size: 22px;
+}
+h3 {
+  font-size: 18px;
+}
+.hide {
+  display: none !important;
+}
+:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

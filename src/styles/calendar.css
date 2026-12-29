@@ -1,0 +1,176 @@
+/* ---------- Calendar ---------- */
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  overflow: hidden;
+  background: #fff;
+}
+.cal .dow {
+  background: #fafafa;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--g7);
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.cal .day {
+  min-height: 104px;
+  border-right: 1px solid #efefef;
+  border-bottom: 1px solid #efefef;
+  padding: 6px;
+  cursor: pointer;
+  position: relative;
+  min-width: 0;
+}
+.cal .day:nth-child(7n) {
+  border-right: 0;
+}
+.cal .day.out {
+  background: #fbfbfb;
+  color: var(--g5);
+}
+.cal .day.today .dn {
+  background: var(--red);
+  color: #fff;
+}
+.cal .day.sel {
+  box-shadow: inset 0 0 0 2px var(--black);
+}
+.cal .dn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 13px;
+}
+.cal .ev {
+  font-size: 11.5px;
+  border-radius: 4px;
+  padding: 2px 5px;
+  margin-top: 3px;
+  background: var(--g1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cal .ev.red {
+  background: var(--redbg);
+  color: var(--red2);
+}
+.cal .ev.dark {
+  background: var(--black);
+  color: #fff;
+}
+.cal .ev.blue {
+  background: var(--bluebg);
+  color: var(--blue);
+}
+.cal .ev.green {
+  background: var(--greenbg);
+  color: var(--green);
+}
+.cal .ev.amber {
+  background: var(--amberbg);
+  color: var(--amber);
+}
+.cal .ev.done {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+@media (max-width: 640px) {
+  .cal .day {
+    min-height: 62px;
+    padding: 3px;
+  }
+  .cal .ev {
+    font-size: 10px;
+    padding: 1px 3px;
+  }
+  .cal .ev .lbl {
+    display: none;
+  }
+}
+.gantt {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: #fff;
+  max-height: 70vh;
+}
+.gantt table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12.5px;
+}
+.gantt th,
+.gantt td {
+  border-right: 1px solid #f0f0f0;
+  border-bottom: 1px solid #f0f0f0;
+  padding: 0;
+  height: 34px;
+  min-width: 44px;
+  text-align: center;
+}
+.gantt th {
+  position: sticky;
+  top: 0;
+  background: #fafafa;
+  z-index: 2;
+  font-weight: 600;
+  padding: 4px;
+  line-height: 1.1;
+}
+.gantt th.we {
+  color: var(--red);
+}
+.gantt td.m,
+.gantt th.m {
+  position: sticky;
+  left: 0;
+  background: #fff;
+  z-index: 3;
+  text-align: left;
+  padding: 4px 10px;
+  min-width: 170px;
+  white-space: nowrap;
+}
+.gantt th.m {
+  z-index: 4;
+  background: #fafafa;
+}
+.gantt td.c {
+  cursor: pointer;
+}
+.gantt td.c:hover {
+  background: #f7f7f7;
+}
+.gantt td.bk {
+  background: var(--black);
+  color: #fff;
+  font-weight: 600;
+  font-size: 11px;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 44px;
+}
+.gantt td.bk.ret {
+  background: #3a3a3a;
+}
+.gantt td.pyp {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 5px,
+    rgba(211, 18, 27, 0.18) 5px 8px
+  );
+}
+.gantt td.off {
+  background: #eee;
+  color: var(--g5);
+}
+.gantt td.today {
+  box-shadow: inset 2px 0 0 var(--red);
+}

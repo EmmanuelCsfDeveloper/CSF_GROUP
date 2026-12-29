@@ -1,0 +1,160 @@
+/* ---------- Forms ---------- */
+.form {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+.f {
+  grid-column: span 2;
+  min-width: 0;
+}
+.f.w1 {
+  grid-column: span 1;
+}
+.f.w3 {
+  grid-column: span 3;
+}
+.f.w4 {
+  grid-column: span 4;
+}
+.f.w6 {
+  grid-column: 1/-1;
+}
+.f label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--g7);
+  margin-bottom: 4px;
+}
+.f label .req {
+  color: var(--red);
+}
+.f input,
+.f select,
+.f textarea {
+  width: 100%;
+  border: 1px solid var(--g3);
+  border-radius: var(--rs);
+  padding: 8px 10px;
+  background: #fff;
+  min-height: 38px;
+}
+.f textarea {
+  min-height: 76px;
+  resize: vertical;
+}
+.f input:focus,
+.f select:focus,
+.f textarea:focus {
+  border-color: var(--black);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.07);
+}
+.f input[readonly] {
+  background: var(--g1);
+}
+.f .hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.f.err input,
+.f.err select,
+.f.err textarea {
+  border-color: var(--red);
+}
+.fsec {
+  grid-column: 1/-1;
+  font-family: var(--fd);
+  font-weight: 700;
+  font-size: 17px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fsec:first-child {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: 0;
+}
+.fsec .lock {
+  font: 600 11.5px var(--fb);
+  color: var(--red2);
+  background: var(--redbg);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+@media (max-width: 700px) {
+  .form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .f,
+  .f.w3,
+  .f.w4 {
+    grid-column: 1/-1;
+  }
+  .f.w1 {
+    grid-column: span 1;
+  }
+}
+.sub {
+  grid-column: 1/-1;
+  border: 1px solid var(--line);
+  border-radius: var(--rs);
+  overflow-x: auto;
+}
+.sub table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.sub th {
+  background: #fafafa;
+  text-align: left;
+  font-size: 12px;
+  color: var(--g7);
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.sub td {
+  padding: 4px 6px;
+  border-bottom: 1px solid #f0f0f0;
+}
+.sub td input,
+.sub td select {
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 6px;
+  background: transparent;
+  min-width: 70px;
+}
+.sub td input:focus,
+.sub td select:focus {
+  border-color: var(--g3);
+  background: #fff;
+  outline: none;
+}
+.sub .addrow {
+  padding: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #fcfcfc;
+}
+.chk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.chk input {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  accent-color: var(--red);
+}

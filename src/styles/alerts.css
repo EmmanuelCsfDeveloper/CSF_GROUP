@@ -1,0 +1,92 @@
+/* ---------- Toast / alerts ---------- */
+#toasts {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  pointer-events: none;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.toast {
+  background: var(--black);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  max-width: 92vw;
+}
+.toast.err {
+  background: var(--red);
+}
+.alert-row {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  align-items: flex-start;
+}
+.alert-row:last-child {
+  border-bottom: 0;
+}
+.alert-row .ic {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--g1);
+}
+.alert-row.high .ic {
+  background: var(--redbg);
+  color: var(--red);
+}
+.alert-row.med .ic {
+  background: var(--amberbg);
+  color: var(--amber);
+}
+.alert-row .t {
+  font-weight: 700;
+}
+.alert-row .d {
+  font-size: 13px;
+  color: var(--muted);
+}
+.alert-row .acts {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.notice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 11px 14px;
+  border-radius: var(--rs);
+  background: var(--amberbg);
+  color: #6d4300;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.notice.red {
+  background: var(--redbg);
+  color: var(--red2);
+}
+.notice.blue {
+  background: var(--bluebg);
+  color: #173f7e;
+}
+.notice svg {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+}
