@@ -1,5 +1,14 @@
 import { startRealtime } from "./live-sync.js";
-import { buildNav, fillMe, fillSede, render, setLang } from "./shell.js";
+import { traerPerezosas } from "./perezosas.js";
+import {
+  adelantarRuta,
+  buildNav,
+  fillMe,
+  fillSede,
+  render,
+  setLang,
+} from "./shell.js";
+import { olvidarAdelantos, pedir } from "../core/consultas.js";
 import { loadCfg, loadMotos, loadStaff } from "../core/data.js";
 import { T } from "../core/i18n.js";
 import { myLoc } from "../core/permissions.js";
@@ -61,7 +70,7 @@ function terminarSesion(aviso) {
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function boot() {
-  let { data, error } = await SB.rpc("whoami");
+  let { data, error } = await pedir("whoami");
   for (let i = 1; error && !error.code && i < 3; i++) {
     await pausa(800 * i);
     ({ data, error } = await SB.rpc("whoami"));
@@ -83,8 +92,9 @@ async function boot() {
   S.me = data;
   if (myLoc() !== "ALL") S.sede = myLoc();
   $("#login").classList.add("hide");
-  $("#app").classList.remove("hide");
+  $("#app").classList.remove("hide", "cargando");
   if (data.must_change) await forcePassword();
+  adelantarRuta(location.hash.slice(1).split("?")[0] || "inicio");
   await Promise.all([loadCfg(), loadStaff(), loadMotos(), loadAcks()]);
   fillSede();
   fillMe();
@@ -101,10 +111,11 @@ async function boot() {
       render();
     });
   }
-  render();
+  render().finally(() => setTimeout(traerPerezosas, 1500));
 }
 
 function showLogin(msg) {
+  olvidarAdelantos();
   $("#app").classList.add("hide");
   $("#login").classList.remove("hide");
   const e = $("#lgErr");

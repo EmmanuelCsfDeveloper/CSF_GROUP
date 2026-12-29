@@ -7,18 +7,20 @@ import { LS } from "./core/storage.js";
 import { $ } from "./core/utils.js";
 
 /* core/supabase.js usa window.supabase al evaluarse: la librería tiene que llegar antes. */
+let supabase = null;
 const cargarSupabase = () =>
-  new Promise((ok, mal) => {
+  (supabase ??= new Promise((ok, mal) => {
     if (window.supabase) return ok();
     const s = document.createElement("script");
     s.src = "/vendor/supabase-js-2.45.4.js";
     s.onload = ok;
     s.onerror = () => {
       s.remove();
+      supabase = null;
       mal(new Error("No se pudo cargar supabase-js"));
     };
     document.head.appendChild(s);
-  });
+  }));
 
 let carga = null;
 const cargarApp = () => {
@@ -41,12 +43,19 @@ const cambiarIdioma = (e) => {
   if (b) idiomaLogin(b.dataset.l);
 };
 
-if (LS.getItem("csf-grupo-auth"))
+if (LS.getItem("csf-grupo-auth")) {
+  cargarSupabase()
+    .then(() => import("./core/consultas.js"))
+    .then((m) => m.adelantarConsultas())
+    .catch(
+      () => {},
+    ); /* solo es un adelanto: si falla, la aplicación consulta normalmente */
   cargarApp().catch((e) => {
     console.error(e);
+    $("#app").classList.add("hide");
     $("#arranque").hidden = false;
   });
-else {
+} else {
   if (S.lang !== "es") idiomaLogin(S.lang);
   document.addEventListener("click", cambiarIdioma);
 

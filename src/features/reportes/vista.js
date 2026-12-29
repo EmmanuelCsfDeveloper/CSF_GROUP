@@ -1,5 +1,4 @@
 import { documentCss } from "../../core/document-css.js";
-import { ROUTES } from "../../app/routes.js";
 import { delRec, load, motoBy, saveRec } from "../../core/data.js";
 import { T } from "../../core/i18n.js";
 import { ic } from "../../core/icons.js";
@@ -737,25 +736,4 @@ async function finNomForm(done) {
   });
 }
 
-/* Efectos de carga (ver src/app/bootstrap.js: el orden importa). */
-function installReportesVista() {
-  (function () {
-    ROUTES.reportes.mods = [
-      "gastos",
-      "ingresos",
-      "caja",
-      "cventa",
-      "fin_ajuste",
-    ];
-    ROUTES.reportes.fn = viewReportes;
-  })();
-}
-
-export {
-  finMlabel,
-  viewReportes,
-  FIN_AJ_CON,
-  finAjForm,
-  finNomForm,
-  installReportesVista,
-};
+export { finMlabel, viewReportes, FIN_AJ_CON, finAjForm, finNomForm };

@@ -69,3 +69,70 @@ test("con sesión guardada el ingreso no alcanza a verse", async ({ page }) => {
   await expect(page.locator("#login")).toBeHidden();
   await expect(page.locator("#arranque")).toBeVisible();
 });
+
+test("con sesión guardada el marco se ve mientras llega la aplicación", async ({
+  page,
+}) => {
+  await mockSupabase(page);
+  let soltar;
+  const espera = new Promise((r) => (soltar = r));
+  await page.route(APP, async (r) => {
+    await espera;
+    await r.continue();
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  await expect(page.locator("#top")).toBeVisible();
+  await expect(page.locator("#view .spin")).toBeVisible();
+  await expect(page.locator("#login")).toBeHidden();
+  soltar();
+  await expect(page.locator("#meNm")).toContainText("Usuaria");
+});
+
+test("los datos adelantados se piden una sola vez y no pasan al siguiente usuario", async ({
+  page,
+}) => {
+  await mockSupabase(page);
+  let staff = 0;
+  let conAcceso = false;
+  await page.route("**/rpc/staff_basic*", (r) => {
+    if (r.request().method() === "POST") staff++;
+    return r.fallback();
+  });
+  await page.route("**/rpc/whoami*", (r) =>
+    conAcceso || r.request().method() !== "POST"
+      ? r.fallback()
+      : r.fulfill({
+          headers: { "access-control-allow-origin": "*" },
+          contentType: "application/json",
+          body: "null",
+        }),
+  );
+  await page.goto("/#config");
+  await expect(page.locator("#lgErr")).toContainText("no tiene acceso activo");
+  expect(staff).toBe(1);
+  conAcceso = true;
+  await ingresar(page);
+  await expect(page.locator("#meNm")).toContainText("Usuaria");
+  expect(staff).toBe(2);
+});
+
+test("una página ya abierta conserva sus pantallas aunque se publique otra versión", async ({
+  page,
+}) => {
+  await mockSupabase(page);
+  await page.goto("/#usuarios");
+  await expect(page.locator("#meNm")).toContainText("Usuaria");
+  await page.waitForTimeout(3000); /* se traen en segundo plano */
+  await page.route("**/assets/*.js", (r) => r.fulfill({ status: 404 }));
+  for (const [ruta, titulo] of [
+    ["reservas", "Reservas"],
+    ["reportes", "Reportes financieros"],
+    ["revcore", "Revcore"],
+  ]) {
+    await page.evaluate((h) => (location.hash = h), "#" + ruta);
+    await expect(page.locator("#crumb")).toHaveText(titulo);
+    await expect(page.locator("#view .spin")).toHaveCount(0);
+    await expect(page.locator("#view .notice.red")).toHaveCount(0);
+    await expect(page.locator("#view")).not.toBeEmpty();
+  }
+});

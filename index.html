@@ -27,10 +27,17 @@
   <body>
     <div id="login">
       <script>
-        /* Con sesión guardada se entra directo: que el ingreso no alcance a verse. */
+        /* Con sesión guardada se entra directo: que el ingreso no alcance a verse, y que lo que
+           hará falta se descargue a la vez. vite.config.js pone aquí los nombres al compilar. */
         try {
-          if (localStorage.getItem("csf-grupo-auth"))
+          if (localStorage.getItem("csf-grupo-auth")) {
             document.getElementById("login").classList.add("hide");
+            ("__PRECARGA__").forEach(function (x) {
+              var l = document.createElement("link");
+              for (var k in x) l.setAttribute(k, x[k]);
+              document.head.appendChild(l);
+            });
+          }
         } catch (e) {}
       </script>
       <div class="art">
@@ -85,7 +92,12 @@
         </form>
       </div>
     </div>
-    <div id="app" class="hide">
+    <div id="app" class="hide cargando">
+      <script>
+        /* El marco de la aplicación se ve desde ya; "cargando" se quita al iniciar (auth.js). */
+        if (document.getElementById("login").classList.contains("hide"))
+          document.getElementById("app").classList.remove("hide");
+      </script>
       <aside id="side">
         <div class="brand">
           <img
@@ -133,7 +145,7 @@
               <path d="M3 6h18M3 12h18M3 18h18" />
             </svg>
           </button>
-          <div class="crumb" id="crumb"></div>
+          <div class="crumb" id="crumb">CSF Grupo</div>
           <div class="sp"></div>
           <select class="sede hide" id="sedeSel" aria-label="Sede"></select>
           <div class="lang-sw" data-langsw></div>
@@ -152,7 +164,7 @@
             ><span class="dot hide" id="bellN"></span>
           </button>
         </header>
-        <section id="view"></section>
+        <section id="view"><div class="spin"></div></section>
       </main>
     </div>
     <div id="toasts"></div>
@@ -174,12 +186,16 @@
           return document.getElementById(x);
         };
         var inicio = function () {
-          return ["login", "app"].some(function (x) {
-            return !id(x).classList.contains("hide");
-          });
+          var app = id("app").classList;
+          return (
+            !id("login").classList.contains("hide") ||
+            !(app.contains("hide") || app.contains("cargando"))
+          );
         };
         var avisar = function () {
-          id("arranque").hidden = inicio();
+          var bien = inicio();
+          id("arranque").hidden = bien;
+          if (!bien) id("app").classList.add("hide");
         };
         /* Hasta que src/main.js tome el control, Enter no debe recargar la página. */
         id("lgForm").onsubmit = function (e) {

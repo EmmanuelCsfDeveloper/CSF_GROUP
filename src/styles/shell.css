@@ -258,8 +258,8 @@
     font-size: 19px;
   }
   #top select.sede {
-    min-width: 0;
-    flex-shrink: 4;
+    width: 110px;
+    flex-shrink: 0;
   }
   #view {
     padding: 16px 12px 70px;

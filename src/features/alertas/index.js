@@ -1,5 +1,6 @@
 import { render } from "../../app/shell.js";
-import { bySede, load } from "../../core/data.js";
+import { pedir } from "../../core/consultas.js";
+import { adelantarMods, bySede, load } from "../../core/data.js";
 import { T, tr } from "../../core/i18n.js";
 import { ic } from "../../core/icons.js";
 import { lvl } from "../../core/permissions.js";
@@ -52,17 +53,16 @@ const cycleKey = () => {
 
 async function loadAcks() {
   if (!S.me) return;
-  const { data, error } = await SB.from("records")
-    .select("*")
-    .eq("module", "ack")
-    .eq("created_by", S.me.email)
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
-    .limit(1000);
+  const { data, error } = await pedir("acks", S.me.email);
   if (error) return;
   S.acks = {};
   for (const r of data || []) S.acks[r.data.key + "|" + r.data.cycle] = r;
 }
+
+const MODS_ALERTAS =
+  "motos pagos prestamos danos cajas caja depositos contratos reservas partes multas cventa control tareas".split(
+    " ",
+  );
 
 let _alertBusy = false;
 
@@ -74,6 +74,7 @@ async function computeAlerts() {
     const td = today(),
       yr = new Date().getFullYear();
     const dl = (dt) => diffD(td, dt);
+    adelantarMods(MODS_ALERTAS);
     if (lvl("motos") >= 1) {
       const ms = bySede(await load("motos"));
       const cfgImp = S.cfg.impVence || {};

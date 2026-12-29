@@ -1,3 +1,4 @@
+import { perezosa } from "../../app/perezosas.js";
 import { ROUTES } from "../../app/routes.js";
 import { delRec, load, saveRec, staffName } from "../../core/data.js";
 import { T } from "../../core/i18n.js";
@@ -20,7 +21,6 @@ import {
   today,
 } from "../../core/utils.js";
 import { rcPrompt } from "../revcore/datos.js";
-import { swCompra } from "./compra.js";
 import {
   swAll,
   swCanCost,
@@ -32,6 +32,8 @@ import {
 import { swAjuste, swRecibo, swVenta } from "./venta.js";
 import { csvExport } from "../../ui/list.js";
 import { confirmBox, modal } from "../../ui/modal.js";
+
+const swCompra = perezosa(() => import("./compra.js"), "swCompra");
 
 /* ---------- VISTA ---------- */
 async function viewSoftware(el) {

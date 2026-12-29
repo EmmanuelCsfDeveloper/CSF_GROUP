@@ -1,3 +1,4 @@
+import { perezosa } from "../../app/perezosas.js";
 import { ROUTES } from "../../app/routes.js";
 import { bySede, load, loadMotos, staffName } from "../../core/data.js";
 import { T } from "../../core/i18n.js";
@@ -22,7 +23,6 @@ import { ctFicha } from "./ficha.js";
 import { inFicha, inForm } from "./inspecciones.js";
 import { ctLiquidar } from "./liquidacion.js";
 import { ctTot } from "./modulo.js";
-import { ctNuevo } from "./nuevo.js";
 import {
   ctCambN,
   ctEstPill,
@@ -31,6 +31,8 @@ import {
   ctReporte,
 } from "./recordatorios-y-recibos.js";
 import { csvExport } from "../../ui/list.js";
+
+const ctNuevo = perezosa(() => import("./nuevo.js"), "ctNuevo");
 
 /* ---------- ESPACIO DE TRABAJO ---------- */
 async function viewContratos(el) {

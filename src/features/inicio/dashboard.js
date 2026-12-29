@@ -25,12 +25,13 @@ import { taskOcc } from "../tareas/index.js";
 
 /* ================= DASHBOARD ================= */
 async function viewDash(el) {
-  el.innerHTML = '<div class="spin"></div>';
   const td = today(),
     ym = curYM();
   const me = S.me;
   const hour = new Date().getHours();
   let h = `<div class="page-h"><div><h1>${hour < 12 ? T("Buenos días", "Good morning") : hour < 19 ? T("Buenas tardes", "Good afternoon") : T("Buenas noches", "Good evening")}, ${esc(me.name.split(" ")[0])}</h1><p style="">${fdl(td)}${S.sede !== "ALL" ? " · " + sedeN(S.sede) : ""}</p></div></div>`;
+  /* El saludo no depende de los datos: se ve mientras llegan */
+  el.innerHTML = h + '<div class="spin"></div>';
   const k = [];
   if (isSuper() && !(await load("motos")).length)
     h += `<div class="notice blue">${ic("upload")}<div><b>${T("Primer paso: carga tus datos.", "First step: load your data.")}</b> ${T("Entra a “Importar datos” y sube tus libros de Excel (motos, gastos, reservas, multas, depósitos…).", "Go to “Import data” and upload your Excel workbooks.")} <a href="#importar">${T("Ir a importar", "Go to import")}</a></div></div>`;

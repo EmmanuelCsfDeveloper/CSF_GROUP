@@ -1,3 +1,4 @@
+import { perezosa } from "./perezosas.js";
 import { load, loadMotos, loadStaff } from "../core/data.js";
 import { T } from "../core/i18n.js";
 import { can, isSuper, lvl } from "../core/permissions.js";
@@ -5,24 +6,17 @@ import { MODS } from "../core/registro.js";
 import { S } from "../core/state.js";
 import { $ } from "../core/utils.js";
 import { viewAlertas } from "../features/alertas/index.js";
-import { viewCaja } from "../features/caja/vista.js";
 import { viewClientes } from "../features/clientes/vista.js";
 import { viewCompraventa } from "../features/compraventa/vista.js";
-import { viewConfig } from "../features/configuracion/index.js";
 import { viewControl } from "../features/control/vista.js";
 import { viewDanosTabs } from "../features/danos/vista.js";
 import { viewGastosTabs } from "../features/gastos/pestanas.js";
-import { viewImportar } from "../features/importador/vista.js";
 import { viewIngresos } from "../features/ingresos/vista.js";
 import { viewDash } from "../features/inicio/dashboard.js";
 import { viewInventario } from "../features/inventario/vista.js";
 import { viewMotos } from "../features/motos/vista.js";
 import { viewMultas } from "../features/multas/vista.js";
 import { viewPagos } from "../features/pagos/vista.js";
-import { viewReportes } from "../features/reportes/vista.js";
-import { viewReservas } from "../features/reservas/vista.js";
-import { viewRevcore } from "../features/revcore/vista.js";
-import { viewTaller } from "../features/taller/vista.js";
 import { viewTareas } from "../features/tareas/index.js";
 import { viewUsuarios } from "../features/usuarios/index.js";
 import { listView } from "../ui/list.js";
@@ -98,7 +92,7 @@ const ROUTES = {
     t: ["Reservas", "Bookings"],
     icon: "key",
     g: 1,
-    fn: viewReservas,
+    fn: perezosa(() => import("../features/reservas/vista.js"), "viewReservas"),
     mods: ["reservas"],
     show: () => lvl("reservas") >= 1,
   },
@@ -131,7 +125,7 @@ const ROUTES = {
     t: ["Taller interno", "Internal shop"],
     icon: "wrench",
     g: 1,
-    fn: viewTaller,
+    fn: perezosa(() => import("../features/taller/vista.js"), "viewTaller"),
     mods: ["taller"],
     show: () => lvl("taller") >= 1,
   },
@@ -171,7 +165,7 @@ const ROUTES = {
     t: ["Revcore", "Revcore"],
     icon: "star",
     g: 2,
-    fn: viewRevcore,
+    fn: perezosa(() => import("../features/revcore/vista.js"), "viewRevcore"),
     mods: ["revcore"],
     show: () => lvl("revcore") >= 1,
   },
@@ -204,7 +198,7 @@ const ROUTES = {
     t: ["Cajas menores", "Petty cash"],
     icon: "cash",
     g: 3,
-    fn: viewCaja,
+    fn: perezosa(() => import("../features/caja/vista.js"), "viewCaja"),
     mods: ["caja", "cajas"],
     show: () => lvl("caja") >= 1,
   },
@@ -244,8 +238,8 @@ const ROUTES = {
     t: ["Reportes financieros", "Financial reports"],
     icon: "chart",
     g: 3,
-    fn: viewReportes,
-    mods: ["gastos", "ingresos", "caja", "cventa"],
+    fn: perezosa(() => import("../features/reportes/vista.js"), "viewReportes"),
+    mods: ["gastos", "ingresos", "caja", "cventa", "fin_ajuste"],
     show: () => isSuper(),
   },
   usuarios: {
@@ -259,14 +253,20 @@ const ROUTES = {
     t: ["Configuración", "Settings"],
     icon: "cog",
     g: 4,
-    fn: viewConfig,
+    fn: perezosa(
+      () => import("../features/configuracion/index.js"),
+      "viewConfig",
+    ),
     show: () => isSuper(),
   },
   importar: {
     t: ["Importar datos", "Import data"],
     icon: "upload",
     g: 4,
-    fn: viewImportar,
+    fn: perezosa(
+      () => import("../features/importador/vista.js"),
+      "viewImportar",
+    ),
     show: () => isSuper(),
   },
 };
