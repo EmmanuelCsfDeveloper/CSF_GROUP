@@ -1,7 +1,6 @@
 import { render } from "../../app/shell.js";
 import { loadMotos, saveRec } from "../../core/data.js";
 import { T, tr } from "../../core/i18n.js";
-import { ic } from "../../core/icons.js";
 import { lvl } from "../../core/permissions.js";
 import { S } from "../../core/state.js";
 import {
@@ -21,65 +20,76 @@ import {
   toast,
   today,
 } from "../../core/utils.js";
-import { statusPill } from "../../domain/pagos.js";
 import { pypFor } from "../motos/pico-y-placa.js";
 import { resSec } from "./clasificacion-dia.js";
+import { pintarDia, primeraPagina } from "./dia.js";
 import { RES_BG, resEstLbl } from "./modulo.js";
-import { resFold } from "./secciones-plegables.js";
 import { motoKey } from "./selector-motos.js";
 import { resKmModal } from "./tarjetas.js";
 import { showDetail } from "../../ui/detail.js";
 import { openForm } from "../../ui/form.js";
 import { confirmBox } from "../../ui/modal.js";
 
+/* El detalle va debajo del mes: si quedó casi fuera de la pantalla, se acerca */
+function mostrarDia(panel) {
+  if (panel.getBoundingClientRect().top > window.innerHeight - 260)
+    panel.scrollIntoView({
+      block: panel.offsetHeight > window.innerHeight * 0.7 ? "start" : "end",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+}
+
 function calView(el, st, sede, act, motos) {
   const [y, mo] = st.ym.split("-").map(Number);
   const first = new Date(y, mo - 1, 1);
   const start = new Date(first);
   start.setDate(1 - ((first.getDay() + 6) % 7));
-  let h = `<div class="grid" style="grid-template-columns:${window.innerWidth < 900 ? "1fr" : "minmax(0,2fr) minmax(280px,1fr)"};align-items:start"><div><div class="toolbar"><button class="btn sm" data-ym="-1">‹</button><h3 style="min-width:170px;text-align:center;text-transform:capitalize">${monthName(st.ym)}</h3><button class="btn sm" data-ym="1">›</button><button class="btn sm ghost" data-ym="0">${T("Hoy", "Today")}</button></div><div class="cal">${DOW()
+  /* Solo las semanas del mes: una fila de días ajenos aleja el detalle del día */
+  const celdas =
+    Math.ceil((((first.getDay() + 6) % 7) + new Date(y, mo, 0).getDate()) / 7) *
+    7;
+  let h = `<div class="re-top"><button type="button" class="btn sm" data-ym="-1" aria-label="${T("Mes anterior", "Previous month")}">‹</button><h3>${monthName(st.ym)}</h3><button type="button" class="btn sm" data-ym="1" aria-label="${T("Mes siguiente", "Next month")}">›</button><button type="button" class="btn sm ghost" data-ym="0">${T("Hoy", "Today")}</button></div><div class="cal re-cal">${DOW()
     .map((d) => `<div class="dow">${d}</div>`)
     .join("")}`;
-  for (let i = 0; i < 42; i++) {
+  for (let i = 0; i < celdas; i++) {
     const d = new Date(start);
     d.setDate(start.getDate() + i);
     const ds = iso(d);
     const secs = act.map((r) => resSec(r, ds));
-    const on = act.filter((r, i) => secs[i] && secs[i] !== "fin");
+    const on = secs.filter((x) => x && x !== "fin").length;
     const pk = secs.filter((x) => x === "sal").length,
       rt = secs.filter((x) => x === "reg").length;
-    h += `<div class="day ${d.getMonth() !== mo - 1 ? "out" : ""} ${ds === today() ? "today" : ""} ${ds === st.day ? "sel" : ""}" data-day="${ds}"><span class="dn">${d.getDate()}</span>${on.length ? `<div class="ev dark">${on.length} <span class="lbl">${T("reservas", "booked")}</span>${on.some((r) => r.data.estado === "Entregada") ? ` <span class="lbl" style="color:#8ee0b2">· ${on.filter((r) => r.data.estado === "Entregada").length} ${T("con cliente", "out")}</span>` : ""}</div>` : ""}${pk ? `<div class="ev blue">↑ ${pk} <span class="lbl">${T("salen", "out")}</span></div>` : ""}${rt ? `<div class="ev green">↓ ${rt} <span class="lbl">${T("regresan", "in")}</span></div>` : ""}</div>`;
+    const txt = [
+      fdl(ds),
+      `${on} ${on === 1 ? T("reserva activa", "active booking") : T("reservas activas", "active bookings")}`,
+      pk && `${pk} ${T("por entregar", "to deliver")}`,
+      rt && `${rt} ${T("por regresar", "to return")}`,
+    ]
+      .filter(Boolean)
+      .join(", ");
+    h += `<div class="day ${d.getMonth() !== mo - 1 ? "out" : ""} ${ds === today() ? "today" : ""} ${ds === st.day ? "sel" : ""}" data-day="${ds}" title="${txt}"><button type="button" class="dn" aria-label="${txt}" aria-pressed="${ds === st.day}">${d.getDate()}</button>${on ? `<span class="tot"><b>${on}</b> ${on === 1 ? T("activa", "active") : T("activas", "active")}</span>` : ""}${pk || rt ? `<div class="mv">${pk ? `<div class="ev blue">↑ ${pk} <span class="lbl">${pk === 1 ? T("sale", "out") : T("salen", "out")}</span></div>` : ""}${rt ? `<div class="ev green">↓ ${rt} <span class="lbl">${rt === 1 ? T("regresa", "in") : T("regresan", "in")}</span></div>` : ""}</div>` : ""}</div>`;
   }
-  h += `</div></div><div class="card pad" data-dayp></div></div>`;
-  el.innerHTML = h;
-  const dayPanel = () => {
-    const ds = st.day;
-    const by = (k) => act.filter((r) => resSec(r, ds) === k);
-    const on = act.filter((r) => {
-      const s = resSec(r, ds);
-      return s && s !== "fin";
-    });
-    const busy = new Set(
-      on
-        .filter((r) => r.data.fDev > ds || r.data.fRec === ds)
-        .map((r) => r.data.placa),
-    );
-    const free = motos.filter(
-      (m) =>
-        !busy.has(m.placa) && ["Disponible", "En venta"].includes(m.estado),
-    );
-    const item = (r) =>
-      `<div class="kc" data-rid="${r.id}" style="border-left:4px solid ${RES_BG[r.data.estado] || "#2463ce"}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${plateH(r.data.placa)}<b>${esc(r.data.cliente)}</b> ${statusPill(resEstLbl(r.data.estado), { [resEstLbl("Confirmada")]: "blue", [resEstLbl("Entregada")]: "green" })}${r.data.walkin ? ` <span class="pill dark" title="${T("Registrado desde Ventas e ingresos", "From Sales & income")}">${T("Sin reserva previa", "No prior booking")}</span>` : ""}${lvl("reservas") >= 2 && r.data.estado === "Confirmada" && r.data.fRec <= today() ? `<button class="btn sm pri" data-qe="${r.id}" style="margin-left:auto;padding:3px 9px">${T("Entregar moto", "Deliver")}</button>` : ""}${lvl("reservas") >= 2 && r.data.estado === "Entregada" && r.data.fDev <= today() ? `<button class="btn sm" data-qf="${r.id}" style="margin-left:auto;padding:3px 9px">${T("Recibir / finalizar", "Receive / finish")}</button>` : ""}</div><div class="small muted">${fd(r.data.fRec)} ${esc(r.data.hRec || "")} → ${fd(r.data.fDev)} ${esc(r.data.hDev || "")} · ${esc(r.data.modelo || "")}</div>${r.data.estado === "Confirmada" && r.data.fRec < today() ? `<div class="small r">⚠ ${T("Entrega atrasada: debía salir el", "Delivery overdue: was due")} ${fd(r.data.fRec)}</div>` : ""}${r.data.estado === "Entregada" && r.data.fDev < today() ? `<div class="small r">⚠ ${T("Devolución atrasada: debía regresar el", "Return overdue: was due")} ${fd(r.data.fDev)}</div>` : ""}${r.data.novedades ? `<div class="small r">⚠ ${esc(r.data.novedades.split("\n")[0])}</div>` : ""}</div>`;
-    $("[data-dayp]", el).innerHTML =
-      `<h3 style="">${fdl(ds)}</h3><p class="small muted" style="margin:2px 0 12px">${on.length} ${T("reservas activas", "active bookings")} · ${free.length} ${T("motos libres", "bikes free")}</p>
-    ${lvl("reservas") >= 2 ? `<button class="btn pri sm" data-newd style="margin-bottom:12px">${ic("plus", 14)} ${T("Reservar este día", "Book this day")}</button>` : ""}
-    <div style="display:flex;justify-content:flex-end;gap:10px;margin:-4px 0 4px"><button type="button" class="lk small" data-foldall="1">${T("Expandir todo", "Expand all")}</button><button type="button" class="lk small" data-foldall="0">${T("Contraer todo", "Collapse all")}</button></div>
-    ${resFold("sal", T("Por entregar", "To deliver"), "#2463ce", by("sal").length, by("sal").map(item).join("") || `<p class="small muted">—</p>`)}
-    ${resFold("cur", T("Con el cliente", "With customer"), "#147645", by("cur").length, by("cur").map(item).join("") || `<p class="small muted">—</p>`)}
-    ${resFold("reg", T("Regresan", "Returns"), "#111", by("reg").length, by("reg").map(item).join("") || `<p class="small muted">—</p>`)}${by("fin").length ? resFold("fin", T("Finalizadas", "Finished"), "#888", by("fin").length, by("fin").map(item).join("")) : ""}
-    <div class="small b" style="margin:10px 0 6px">${T("Motos disponibles", "Available bikes")}</div><div style="display:flex;flex-wrap:wrap;gap:5px">${free.map((m) => `<span title="${esc(m.marca + " " + m.modelo)}${pypFor(m.placa, ds, sede) ? " · " + T("pico y placa", "restricted") : ""}" style="${pypFor(m.placa, ds, sede) ? "opacity:.45" : ""}">${plateH(m.placa)}</span>`).join("") || `<span class="small muted">—</span>`}</div>`;
-  };
+  el.innerHTML = h + '</div><section class="card re-dia" data-dayp></section>';
+  const panel = $("[data-dayp]", el);
+  const dayPanel = () => pintarDia(panel, st, sede, act, motos);
   dayPanel();
+  const elegir = (ds) => {
+    st.day = ds;
+    primeraPagina();
+    if (!$(`[data-day="${ds}"]`, el)) {
+      st.ym = ds.slice(0, 7);
+      calView(el, st, sede, act, motos);
+      return;
+    }
+    $$(".day", el).forEach((x) => {
+      const on = x.dataset.day === ds;
+      x.classList.toggle("sel", on);
+      $(".dn", x).setAttribute("aria-pressed", on);
+    });
+    dayPanel();
+  };
   el.onclick = (e) => {
     const y2 = e.target.closest("[data-ym]");
     if (y2) {
@@ -96,11 +106,40 @@ function calView(el, st, sede, act, motos) {
     }
     const dd = e.target.closest("[data-day]");
     if (dd) {
-      st.day = dd.dataset.day;
-      $$(".day", el).forEach((x) =>
-        x.classList.toggle("sel", x.dataset.day === st.day),
-      );
+      elegir(dd.dataset.day);
+      mostrarDia(panel);
+      return;
+    }
+    const paso = e.target.closest("[data-dd]");
+    if (paso) {
+      const v = paso.dataset.dd;
+      const antes = panel.getBoundingClientRect().top;
+      elegir(addD(st.day, +v));
+      /* Al pasar de mes el calendario puede cambiar de alto: los botones no se mueven */
+      const p = $("[data-dayp]", el);
+      const vista = el.closest("#view");
+      if (vista) vista.scrollTop += p.getBoundingClientRect().top - antes;
+      $(`[data-dd="${v}"]`, p).focus({ preventScroll: true });
+      return;
+    }
+    const tab = e.target.closest("[data-dt]");
+    if (tab) {
+      st.dt = tab.dataset.dt;
+      primeraPagina();
       dayPanel();
+      $(`[data-dt="${st.dt}"]`, panel).focus({ preventScroll: true });
+      return;
+    }
+    const np = e.target.closest("[data-np]");
+    if (np) {
+      openForm("reservas", null, {
+        sede,
+        preset: {
+          placa: np.dataset.np,
+          fRec: st.day,
+          fDev: addD(st.day, 1),
+        },
+      });
       return;
     }
     const qb = e.target.closest("[data-qe],[data-qf]");
@@ -271,4 +310,4 @@ function ganttView(el, st, sede, motos, act) {
   };
 }
 
-export { calView, ganttView };
+export { calView, ganttView, mostrarDia };

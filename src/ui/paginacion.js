@@ -12,6 +12,9 @@ import { fmtN } from "../core/utils.js";
    Los totales, el CSV y la impresión usan siempre todos los registros. */
 const TAMANOS = [10, 25, 50, 100, 200];
 const TAM_DEF = 25;
+/* Listados que comparten pantalla con otra cosa: menos filas mientras no se elija otra cantidad */
+const TAM_LISTA = { "reservas-dia": 10 };
+const defDe = (lista) => TAM_LISTA[lista] || TAM_DEF;
 const LS_TAM = "csf_pag_tam";
 const TARJETAS = ".kc,.al,.alert-row,.actrow,[data-trip]";
 
@@ -29,7 +32,7 @@ function leerTamanos() {
 
 function tamDe(lista) {
   const n = leerTamanos()[lista];
-  return TAMANOS.includes(n) ? n : TAM_DEF;
+  return TAMANOS.includes(n) ? n : defDe(lista);
 }
 
 function guardarTam(lista, n) {
@@ -83,7 +86,7 @@ function calcular(memoria, clave, lista, total) {
     total,
     desde: (pag - 1) * tam,
     hasta: Math.min(pag * tam, total),
-    visible: total > Math.min(tam, TAM_DEF),
+    visible: total > Math.min(tam, defDe(lista)),
   };
 }
 
@@ -149,6 +152,9 @@ function paginar(clave, filas) {
     html: `<div class="pag" data-pag="${clave}" ${p.visible ? "" : "hidden"}>${p.visible ? controles(p) : ""}</div>`,
   };
 }
+
+/* Vuelve a la página 1 aunque se regrese a unos filtros ya vistos */
+const reiniciarPaginador = (clave) => PAGINAS.delete(clave);
 
 function activarPaginador(el, clave, repintar) {
   const buscar = () => el.querySelector(`[data-pag="${clave}"]`);
@@ -268,4 +274,10 @@ function installUiPaginacion() {
   obs.observe(document.body, { childList: true, subtree: true });
 }
 
-export { numerosPagina, paginar, activarPaginador, installUiPaginacion };
+export {
+  numerosPagina,
+  paginar,
+  activarPaginador,
+  reiniciarPaginador,
+  installUiPaginacion,
+};

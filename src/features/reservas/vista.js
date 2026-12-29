@@ -19,8 +19,9 @@ import {
   today,
 } from "../../core/utils.js";
 import { pypFor } from "../motos/pico-y-placa.js";
-import { calView, ganttView } from "./calendario.js";
+import { calView, ganttView, mostrarDia } from "./calendario.js";
 import { resSec } from "./clasificacion-dia.js";
+import { ponerEstilos } from "./dia.js";
 import { resNovedades } from "./cruces.js";
 import { espEstado, espLista } from "./lista-espera.js";
 import { RES_ACTIVE } from "./modulo.js";
@@ -32,6 +33,7 @@ import { confirmBox } from "../../ui/modal.js";
 import { msIs, msOpt } from "../../ui/multi-select.js";
 
 async function viewReservas(el) {
+  ponerEstilos();
   if (!S._resAutoT || Date.now() - S._resAutoT > 300000) {
     S._resAutoT = Date.now();
     try {
@@ -191,7 +193,10 @@ async function viewReservas(el) {
         ["cur", "reg"].includes(resSec(r, td)) && r.data.estado === "Entregada",
     );
   const pypToday = pypOn ? motos.filter((m) => pypFor(m.placa, td, sede)) : [];
-  h += `<div class="grid g4" style="margin-bottom:10px"><div class="card kpi"><div class="l">${T("Por entregar hoy", "To deliver today")}</div><div class="v">${sal.length}</div></div><div class="card kpi"><div class="l">${T("Regresan hoy", "Returns today")}</div><div class="v">${dev.length}</div>${dev.some((r) => r.data.fDev < td) ? `<div class="s r">${dev.filter((r) => r.data.fDev < td).length} ${T("devolución atrasada", "overdue return")}</div>` : ""}</div><div class="card kpi"><div class="l">${T("Con el cliente ahora", "With customers now")}</div><div class="v">${cur.length}<span class="small muted" style="font:500 14px var(--fb)"> / ${motos.length}</span></div></div><div class="card kpi ${pypToday.length ? "hot" : ""}"><div class="l">${T("Pico y placa hoy", "Restricted today")}</div><div class="v">${pypOn ? pypToday.length : "—"}</div><div class="s">${pypToday
+  const tarde = dev.filter((r) => r.data.fDev < td).length;
+  const verHoy = (k, l) =>
+    `<button type="button" data-hoy="${k}" aria-label="${l}" title="${l}"></button>`;
+  h += `<div class="grid g4" style="margin-bottom:10px"><div class="card kpi"><div class="l">${T("Por entregar hoy", "To deliver today")}</div><div class="v">${sal.length}</div>${verHoy("sal", T("Ver las que se entregan hoy", "See today's deliveries"))}</div><div class="card kpi"><div class="l">${T("Regresan hoy", "Returns today")}</div><div class="v">${dev.length}</div>${tarde ? `<div class="s r">${tarde} ${tarde === 1 ? T("devolución atrasada", "overdue return") : T("devoluciones atrasadas", "overdue returns")}</div>` : ""}${verHoy("reg", T("Ver las que regresan hoy", "See today's returns"))}</div><div class="card kpi"><div class="l">${T("Con el cliente ahora", "With customers now")}</div><div class="v">${cur.length}<span class="small muted" style="font:500 14px var(--fb)"> / ${motos.length}</span></div></div><div class="card kpi ${pypToday.length ? "hot" : ""}"><div class="l">${T("Pico y placa hoy", "Restricted today")}</div><div class="v">${pypOn ? pypToday.length : "—"}</div><div class="s">${pypToday
     .slice(0, 6)
     .map((m) => m.placa)
     .join(" ")}</div></div></div>`;
@@ -201,8 +206,8 @@ async function viewReservas(el) {
   if (pend.length && st.mode !== "list" && lvl("reservas") >= 1)
     body.insertAdjacentHTML(
       "beforebegin",
-      `<div class="notice red" style="margin:-4px 0 12px;align-items:flex-start">${ic("alert")}<div style="flex:1"><b>${pend.length} ${pend.length === 1 ? T("reserva sigue ocupando su moto aunque su fecha de recogida ya pasó y no se ha marcado como entregada", "booking still holds its bike although pickup date passed") : T("reservas siguen ocupando su moto aunque su fecha de recogida ya pasó y no se han marcado como entregadas", "bookings still hold their bikes although pickup date passed")}.</b> ${T("Se muestran rayadas en la vista. Márcala como entregada si el cliente ya tiene la moto, o cancélala para liberar la moto.", "Shown striped. Mark delivered or cancel to free the bike.")}
-    <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${pend.map((r) => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border-radius:8px;padding:6px 8px"><button type="button" class="lk" data-nsv="${r.id}">${plateH(r.data.placa)}</button><b>${esc(r.data.cliente || "")}</b><span class="small muted">${fd(r.data.fRec)} ${esc(r.data.hRec || "")} → ${fd(r.data.fDev)} ${esc(r.data.hDev || "")}${r.data.codigo ? " · " + esc(r.data.codigo) : ""}</span><span style="flex:1"></span>${lvl("reservas") >= 2 ? `<button class="btn sm pri" data-nse="${r.id}">${T("Marcar entregada", "Mark delivered")}</button><button class="btn sm" data-nsc="${r.id}">${T("Cancelar reserva", "Cancel booking")}</button>` : ""}</div>`).join("")}</div></div></div>`,
+      `<div class="notice red">${ic("alert")}<details class="re-atr" ${pend.length <= 2 ? "open" : ""}><summary><b>${pend.length} ${pend.length === 1 ? T("recogida atrasada: la moto sigue ocupada", "late pickup: the bike is still held") : T("recogidas atrasadas: las motos siguen ocupadas", "late pickups: the bikes are still held")}</b></summary><p>${T("La fecha de recogida ya pasó y no se han marcado como entregadas. Márcala como entregada si el cliente ya tiene la moto, o cancélala para liberarla.", "Pickup date passed and not marked delivered. Mark delivered or cancel to free the bike.")}</p>
+    <div class="li">${pend.map((r) => `<div><button type="button" class="lk" data-nsv="${r.id}">${plateH(r.data.placa)}</button><b>${esc(r.data.cliente || "")}</b><span class="small muted">${fd(r.data.fRec)} ${esc(r.data.hRec || "")} → ${fd(r.data.fDev)} ${esc(r.data.hDev || "")}${r.data.codigo ? " · " + esc(r.data.codigo) : ""}</span><span style="flex:1"></span>${lvl("reservas") >= 2 ? `<button class="btn sm pri" data-nse="${r.id}">${T("Marcar entregada", "Mark delivered")}</button><button class="btn sm" data-nsc="${r.id}">${T("Cancelar reserva", "Cancel booking")}</button>` : ""}</div>`).join("")}</div></details></div>`,
     );
   if (noShow.length && st.mode !== "list")
     body.insertAdjacentHTML(
@@ -328,6 +333,20 @@ async function viewReservas(el) {
       st.fcc = "";
       st.q = "";
       return viewReservas(el);
+    }
+    const hoy = e.target.closest("[data-hoy]");
+    if (hoy) {
+      Object.assign(st, {
+        mode: "cal",
+        ym: curYM(),
+        day: td,
+        dt: hoy.dataset.hoy,
+      });
+      viewReservas(el).then(() => {
+        const p = $("[data-dayp]", el);
+        if (p) mostrarDia(p);
+      });
+      return;
     }
     const m = e.target.closest("[data-mode]");
     if (m) {
