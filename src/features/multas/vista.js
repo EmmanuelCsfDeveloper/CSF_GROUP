@@ -141,7 +141,7 @@ async function viewMultas(el) {
   let h = `<div class="ctw"><div class="hero"><h2>${T("Infracciones de tránsito", "Traffic violations")}</h2><p>${T("Comparendos y fotomultas de la flota: cobro al cliente, trámite de pago con el proveedor y baja del sistema.", "Fines: customer collection, provider payment and removal.")}</p><div class="hact">${can ? `<button class="btn pri" data-new>${ic("plus", 16)} ${T("Nueva infracción", "New violation")}</button>` : ""}<span style="flex:1"></span><span class="small" style="color:#c9c9cf;align-self:center">${T("Por cobrar", "To collect")} <b style="color:#fff">${money(tot(cob))}</b> · ${cob.length}</span></div></div>
    ${
      segV.length || sin7.length || porRep.length
-       ? `<div class="card pad" style="margin-bottom:12px;border-left:4px solid #d3121b;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="font:800 14px var(--fd)">${T("Para hoy", "For today")}</b>${[
+       ? `<div class="card pad" style="margin-bottom:10px;border-left:4px solid #d3121b;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="font:800 14px var(--fd)">${T("Para hoy", "For today")}</b>${[
            [
              segV.length,
              T("seguimientos vencidos", "overdue follow-ups"),

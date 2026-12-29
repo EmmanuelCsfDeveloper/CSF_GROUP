@@ -73,9 +73,9 @@ async function cliEmpDetail(rec, el, d, top) {
     info = gEmpInfo(E);
   if (top)
     top.innerHTML =
-      `<div class="notice" style="margin-bottom:12px;border-left:4px solid ${info.c};background:${info.c}0d">${ic("info")}<div>${T("Cliente de", "Customer of")} <b>${esc(E)}</b>. ${T("Solo se muestran sus compras en esta empresa.", "Only purchases in this company are shown.")}</div></div>` +
+      `<div class="notice fijo" style="border-left:4px solid ${info.c};background:${info.c}0d">${ic("info")}<div>${T("Cliente de", "Customer of")} <b>${esc(E)}</b>. ${T("Solo se muestran sus compras en esta empresa.", "Only purchases in this company are shown.")}</div></div>` +
       (canI
-        ? `<div class="grid g4" style="margin-bottom:12px"><div class="card kpi"><div class="l">${T("Ventas al cliente", "Sales to customer")}</div><div class="v" style="color:var(--green)">${money(g.t)}</div><div class="s">${g.n} ${g.n === 1 ? T("compra", "purchase") : T("compras", "purchases")}${g.usd ? " · " + usdTxt(g.usd) : ""}</div></div><div class="card kpi"><div class="l">${T("Descuentos de Bold", "Bold deductions")}</div><div class="v" ${desc ? 'style="color:var(--red)"' : ""}>${money(desc)}</div><div class="s">${T("comisión e impuestos", "fees and taxes")}</div></div><div class="card kpi"><div class="l">${T("Valor real disponible", "Net available")}</div><div class="v" style="color:var(--green)">${money(g.net || 0)}</div><div class="s">${T("lo que realmente queda", "what you keep")}</div></div><div class="card kpi"><div class="l">${T("Última compra", "Last purchase")}</div><div class="v" style="font-size:20px">${g.last ? fd(g.last) : "—"}</div><div class="s">${g.n ? T("Ticket promedio ", "Avg. ticket ") + money(g.t / g.n) : ""}</div></div></div>`
+        ? `<div class="grid g4" style="margin-bottom:10px"><div class="card kpi"><div class="l">${T("Ventas al cliente", "Sales to customer")}</div><div class="v" style="color:var(--green)">${money(g.t)}</div><div class="s">${g.n} ${g.n === 1 ? T("compra", "purchase") : T("compras", "purchases")}${g.usd ? " · " + usdTxt(g.usd) : ""}</div></div><div class="card kpi"><div class="l">${T("Descuentos de Bold", "Bold deductions")}</div><div class="v" ${desc ? 'style="color:var(--red)"' : ""}>${money(desc)}</div><div class="s">${T("comisión e impuestos", "fees and taxes")}</div></div><div class="card kpi"><div class="l">${T("Valor real disponible", "Net available")}</div><div class="v" style="color:var(--green)">${money(g.net || 0)}</div><div class="s">${T("lo que realmente queda", "what you keep")}</div></div><div class="card kpi"><div class="l">${T("Última compra", "Last purchase")}</div><div class="v" style="font-size:20px">${g.last ? fd(g.last) : "—"}</div><div class="s">${g.n ? T("Ticket promedio ", "Avg. ticket ") + money(g.t / g.n) : ""}</div></div></div>`
         : "");
   el.innerHTML = !canI
     ? `<p class="muted small">${T("No tienes permiso para ver las ventas de esta empresa.", "No permission to view this company sales.")}</p>`
@@ -116,18 +116,18 @@ async function viewClientesEmp(el) {
     info = gEmpInfo(cur);
   let h = "";
   if (emps.length > 1 || isSuper())
-    h += `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:14px">${emps
+    h += `<div class="emps">${emps
       .map((e) => {
         const on = e.k === cur,
           cs = cliOf(e.k),
           nw = cs.filter((c) =>
             String(c.data.desde || c.created_at || "").startsWith(ym),
           ).length;
-        return `<button data-cemp="${esc(e.k)}" class="card" style="text-align:left;padding:12px 14px;cursor:pointer;border:${on ? `2px solid ${e.c}` : "1px solid var(--b)"};border-left:6px solid ${e.c};background:${on ? e.c + "0d" : "#fff"};font:inherit;color:inherit"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font:800 16px var(--fd)">${esc(e.k)}</b>${lvlEmpC(e.k) < 2 ? `<span class="pill">${T("Solo ver", "View only")}</span>` : ""}</div><div class="small muted" style="margin:2px 0 6px">${esc(L(e.d))}</div><div class="small">${T("Clientes", "Customers")}: <b>${fmtN(cs.length)}</b> · ${nw} ${nw === 1 ? T("nuevo este mes", "new this month") : T("nuevos este mes", "new this month")}</div></button>`;
+        return `<button data-cemp="${esc(e.k)}" class="card emp ${on ? "on" : ""}" style="--c:${e.c};background:${on ? e.c + "0d" : "#fff"}"><div><b class="n">${esc(e.k)}</b>${lvlEmpC(e.k) < 2 ? ` <span class="pill">${T("Solo ver", "View only")}</span>` : ""}</div><div class="small muted d">${esc(L(e.d))}</div><div class="small t">${T("Clientes", "Customers")}: <b>${fmtN(cs.length)}</b> · ${nw} ${nw === 1 ? T("nuevo este mes", "new this month") : T("nuevos este mes", "new this month")}</div></button>`;
       })
       .join("")}</div>`;
   if (emps.length > 1 || isSuper())
-    h += `<div class="notice" style="margin-bottom:12px;border-left:4px solid ${info.c};background:${info.c}0d">${ic("info")}<div>${T("Estás viendo la base de clientes de", "You are viewing the customers of")} <b>${esc(cur)}</b>. ${cur === "CSF Rentals" ? T("Incluye los clientes de reservas, contratos, depósitos, multas y daños, con sus ingresos de alquiler.", "Rental customers with their rental revenue.") : T("Base de clientes independiente: sus ingresos salen solo de las ventas de esta empresa y no se mezcla con los clientes de alquiler de CSF Rentals.", "Independent customer base, not mixed with CSF Rentals.")}</div></div>`;
+    h += `<div class="notice fijo" style="border-left:4px solid ${info.c};background:${info.c}0d">${ic("info")}<div>${T("Estás viendo la base de clientes de", "You are viewing the customers of")} <b>${esc(cur)}</b>. ${cur === "CSF Rentals" ? T("Incluye los clientes de reservas, contratos, depósitos, multas y daños, con sus ingresos de alquiler.", "Rental customers with their rental revenue.") : T("Base de clientes independiente: sus ingresos salen solo de las ventas de esta empresa y no se mezcla con los clientes de alquiler de CSF Rentals.", "Independent customer base, not mixed with CSF Rentals.")}</div></div>`;
   h += `<div data-cl></div>`;
   el.innerHTML = h;
   el.querySelectorAll("[data-cemp]").forEach(

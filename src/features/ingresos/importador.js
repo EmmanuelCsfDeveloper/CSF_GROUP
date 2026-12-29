@@ -602,7 +602,7 @@ async function ingImport(emp) {
       ),
     ];
     if (unk.length)
-      h += `<div class="card pad" style="margin-bottom:12px;border-left:4px solid #e0a800"><b>${T("Productos del archivo que no coinciden con la lista de", "File products not in the list of")} ${esc(emp)}</b><p class="small muted" style="margin:4px 0 8px">${T("Elige a qué producto corresponde cada uno; las filas quedan pendientes hasta asignarlo.", "Choose the matching product for each one.")}</p><div class="perm-grid">${unk.map((u) => `<span>“${esc(u)}”</span><select data-cmap="${esc(u)}"><option value="">${T("— Elegir —", "— Choose —")}</option>${CON.map((c) => `<option ${st.cmap[u] === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>`).join("")}</div></div>`;
+      h += `<div class="card pad" style="margin-bottom:10px;border-left:4px solid #e0a800"><b>${T("Productos del archivo que no coinciden con la lista de", "File products not in the list of")} ${esc(emp)}</b><p class="small muted" style="margin:4px 0 8px">${T("Elige a qué producto corresponde cada uno; las filas quedan pendientes hasta asignarlo.", "Choose the matching product for each one.")}</p><div class="perm-grid">${unk.map((u) => `<span>“${esc(u)}”</span><select data-cmap="${esc(u)}"><option value="">${T("— Elegir —", "— Choose —")}</option>${CON.map((c) => `<option ${st.cmap[u] === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>`).join("")}</div></div>`;
     const ok = st.rows.filter((r) => !r.err.length),
       dup = ok.filter((r) => r.dup),
       inc = ok.filter(

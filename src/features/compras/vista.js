@@ -327,7 +327,7 @@ async function viewCompras(el) {
       "s",
     ),
   )}</b></span></div></div>
-   ${venc.length || pron.length || recS.length || sinCrear.length ? `<div class="card pad" style="margin-bottom:12px;border-left:4px solid #d3121b;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="font:800 14px var(--fd)">${T("Para atender", "To follow up")}</b>${venc.length ? P("#d3121b", `${T("Entrega vencida", "Delivery overdue")}: ${venc.length}`, "pag") : ""}${pron.length ? P("#b36a00", `${T("Llegan en los próximos 7 días", "Arriving within 7 days")}: ${pron.length}`, "sep") : ""}${recS.length ? P("#7a5af8", `${T("Recibidas con saldo por pagar", "Received with balance")}: ${recS.length} · ${money(sum(recS, "s"))}`, "rec") : ""}${sinCrear.length ? P("#2f6fdb", `${T("Recibidas sin crear en Motos", "Received, not in fleet")}: ${sinCrear.length}`, "rec") : ""}</div>` : ""}
+   ${venc.length || pron.length || recS.length || sinCrear.length ? `<div class="card pad" style="margin-bottom:10px;border-left:4px solid #d3121b;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="font:800 14px var(--fd)">${T("Para atender", "To follow up")}</b>${venc.length ? P("#d3121b", `${T("Entrega vencida", "Delivery overdue")}: ${venc.length}`, "pag") : ""}${pron.length ? P("#b36a00", `${T("Llegan en los próximos 7 días", "Arriving within 7 days")}: ${pron.length}`, "sep") : ""}${recS.length ? P("#7a5af8", `${T("Recibidas con saldo por pagar", "Received with balance")}: ${recS.length} · ${money(sum(recS, "s"))}`, "rec") : ""}${sinCrear.length ? P("#2f6fdb", `${T("Recibidas sin crear en Motos", "Received, not in fleet")}: ${sinCrear.length}`, "rec") : ""}</div>` : ""}
    <div class="kp">${[
      [
        T("Compras en firme", "Committed purchases"),

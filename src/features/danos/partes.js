@@ -476,7 +476,7 @@ function installDanosPartes() {
     detail: async (rec, el, d, top) => {
       const p = parteProg(d);
       if (top)
-        top.innerHTML = `<div class="card pad" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b>${T("Avance de la orden", "Order progress")}: ${p.h} ${T("de", "of")} ${p.u} ${T("unidades en sede", "units on site")}</b><span class="small muted">${LINE_EST.map(
+        top.innerHTML = `<div class="card pad" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b>${T("Avance de la orden", "Order progress")}: ${p.h} ${T("de", "of")} ${p.u} ${T("unidades en sede", "units on site")}</b><span class="small muted">${LINE_EST.map(
           (e) => {
             const n = (d.lineas || []).filter(
               (l) => lineEst(l, d) === e,

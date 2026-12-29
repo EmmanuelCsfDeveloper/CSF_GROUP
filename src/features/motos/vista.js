@@ -179,7 +179,7 @@ async function viewMotos(el) {
   };
   rows.sort(sorts[st.ord] || ((a, b) => motoCmp(a.data, b.data)));
   const cnt = (k) => bySede(all).filter((r) => r.data.estado === k).length;
-  let h = `<div class="grid g4" style="margin-bottom:16px">${["Disponible", "En taller", "Accidentada", "En venta"].map((k) => `<div class="card kpi ${k === "Accidentada" && cnt(k) ? "hot" : ""}"><div class="l">${tr(k)}</div><div class="v">${cnt(k)}</div><button data-fe="${k}" aria-label="${tr(k)}"></button></div>`).join("")}</div>`;
+  let h = `<div class="grid g4" style="margin-bottom:10px">${["Disponible", "En taller", "Accidentada", "En venta"].map((k) => `<div class="card kpi ${k === "Accidentada" && cnt(k) ? "hot" : ""}"><div class="l">${tr(k)}</div><div class="v">${cnt(k)}</div><button data-fe="${k}" aria-label="${tr(k)}"></button></div>`).join("")}</div>`;
   if (canP && showI && showG) {
     const wC = rows.filter((r) => rC(r) != null),
       sC = wC.reduce((s, r) => s + rC(r), 0),
@@ -190,9 +190,9 @@ async function viewMotos(el) {
       sin = rows.length - wC.length,
       pc = sC ? (sR / sC) * 100 : 0;
     const K = (l, v, c, s, attr) =>
-      `<div ${attr || ""}><div class="small muted" style="font-weight:600">${l}</div><div style="font:800 ${String(v).length > 13 ? "17px" : "21px"} var(--fd);color:${c || "inherit"};margin-top:3px">${v}</div>${s ? `<div class="small muted" style="margin-top:2px">${s}</div>` : ""}</div>`;
-    h += `<div class="card pad" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px"><b style="font:800 15px var(--fd)">${T("Rentabilidad de la flota", "Fleet profitability")} <span class="pill" style="margin-left:6px">🔒 ${T("Solo autorizados", "Restricted")}</span></b><span class="small muted">${rows.length} ${T("motos en la vista actual · cambia con los filtros", "bikes in current view · follows filters")}</span></div>
-     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px">
+      `<div ${attr || ""}><div class="small muted" style="font-weight:600">${l}</div><div style="font:800 ${String(v).length > 13 ? "17px" : "20px"}/1.15 var(--fd);color:${c || "inherit"};margin-top:1px">${v}</div>${s ? `<div class="small muted" style="line-height:1.25">${s}</div>` : ""}</div>`;
+    h += `<div class="card pad" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px 10px;flex-wrap:wrap;margin-bottom:6px"><b style="font:800 15px var(--fd)">${T("Rentabilidad de la flota", "Fleet profitability")} <span class="pill" style="margin-left:6px">🔒 ${T("Solo autorizados", "Restricted")}</span></b><span class="small muted">${rows.length} ${T("motos en la vista actual · cambia con los filtros", "bikes in current view · follows filters")}</span></div>
+     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px 14px">
       ${K(T("Inversión en compra", "Purchase investment"), money(sC), "", `${wC.length} ${wC.length === 1 ? T("moto con valor registrado", "bike with price") : T("motos con valor registrado", "bikes with price")}`)}
       ${K(T("Ingresos", "Revenue"), money(sI), "var(--green)", T("Alquiler + horas extra", "Rental + extra hours"))}
       ${K(T("Gastos", "Costs"), money(sG), "", T("Hoja de vida, facturas y consumos", "Service record, invoices, parts"))}
@@ -236,7 +236,7 @@ async function viewMotos(el) {
   }
   el.innerHTML =
     (isSuper() || lvl("reportes") >= 1
-      ? `<div class="card pad" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b>${T("Informe de rotación e ingresos por moto", "Rotation & income report")}</b><div class="small muted">${T("Ahora está completo en la sección Reporte motos.", "Now in the Fleet report section.")}</div></div><a class="btn sm dark" href="#repmotos">${T("Abrir Reporte motos", "Open fleet report")} ›</a></div>`
+      ? `<div class="card pad" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b>${T("Informe de rotación e ingresos por moto", "Rotation & income report")}</b> <span class="small muted">${T("Ahora está completo en la sección Reporte motos.", "Now in the Fleet report section.")}</span></div><a class="btn sm dark" href="#repmotos">${T("Abrir Reporte motos", "Open fleet report")} ›</a></div>`
       : "") + h;
   {
     const _rs = S.params.mrep || {};

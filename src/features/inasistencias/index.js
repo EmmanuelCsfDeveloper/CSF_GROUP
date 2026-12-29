@@ -185,7 +185,7 @@ async function viewInasistencias(el) {
           `<div><div class="n" style="color:${c};font-size:${String(n).length > 9 ? "19px" : "24px"}">${n}</div><div class="l"><span class="dot" style="background:${c}"></span>${l}</div></div>`,
       )
       .join("")}</div>
-    <div class="grid g2" style="gap:12px;align-items:start;margin-bottom:12px"><div class="card pad"><h3 style="margin-bottom:4px">${T("Novedades por mes", "By month")} · ${esc(yr)}</h3><div class="small muted" style="margin-bottom:10px">${peor && peor.a.length ? `${T("Mes con más novedades", "Month with most")}: <b>${esc(MESL[peor.i])}</b> (${peor.a.length})` : T("Sin registros en el año", "No records")}</div>
+    <div class="grid g2" style="gap:10px;align-items:start;margin-bottom:10px"><div class="card pad"><h3 style="margin-bottom:4px">${T("Novedades por mes", "By month")} · ${esc(yr)}</h3><div class="small muted" style="margin-bottom:10px">${peor && peor.a.length ? `${T("Mes con más novedades", "Month with most")}: <b>${esc(MESL[peor.i])}</b> (${peor.a.length})` : T("Sin registros en el año", "No records")}</div>
       <div style="display:flex;align-items:flex-end;gap:6px;height:170px">${meses
         .map((x) => {
           const j = x.a.filter((r) => r.data.justificada === "Sí").length,
@@ -196,7 +196,7 @@ async function viewInasistencias(el) {
           "",
         )}</div><div class="small" style="margin-top:8px"><span style="display:inline-block;width:10px;height:10px;background:#1a9b5a"></span> ${T("Justificadas", "Justified")} &nbsp; <span style="display:inline-block;width:10px;height:10px;background:#d3121b"></span> ${T("No justificadas", "Not justified")}</div></div>
      <div class="card pad"><h3 style="margin-bottom:10px">${T("Por tipo de novedad", "By type")}</h3>${porTipo.length ? porTipo.map((g) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${INA_COL[g.k] || "#888"}"></span> <b>${esc(tr(g.k))}</b> · ${g.n}</span><span class="small">${fmtN(g.d)} ${T("días", "days")} · ${fmtN(g.h)} h · <span style="color:var(--green)">${g.j} ${T("just.", "just.")}</span> / <span class="r">${g.n - g.j} ${T("no", "not")}</span></span></div>${bar(g.n, porTipo[0].n, INA_COL[g.k] || "#888")}</div>`).join("") : `<p class="muted small">—</p>`}</div></div>
-    <div class="grid g2" style="gap:12px;align-items:start;margin-bottom:12px"><div class="card pad"><h3 style="margin-bottom:10px">${T("Principales causas (motivos)", "Top reasons")}</h3>${
+    <div class="grid g2" style="gap:10px;align-items:start;margin-bottom:10px"><div class="card pad"><h3 style="margin-bottom:10px">${T("Principales causas (motivos)", "Top reasons")}</h3>${
       porMot
         .slice(0, 10)
         .map(

@@ -75,7 +75,7 @@ async function viewTaller(el) {
     const open = bySede(S.cache.control || []).filter(
       (r) => r.data.interno === "Sí" && r.data.estado !== "Culminada",
     );
-    let b = `<div class="grid g3" style="margin-bottom:14px"><div class="card kpi"><div class="l">${T("Motos atendidas", "Bikes serviced")}</div><div class="v">${new Set(day.map((r) => r.data.placa)).size}</div></div><div class="card kpi"><div class="l">${T("Tiempo registrado", "Logged time")}</div><div class="v">${Math.floor(mins / 60)}h ${mins % 60}m</div></div><div class="card kpi"><div class="l">${T("Repuestos usados", "Parts used")}</div><div class="v">${day.reduce((s, r) => s + (r.data.repuestos || []).reduce((a, x) => a + num(x.qty), 0), 0)}</div></div></div>`;
+    let b = `<div class="grid k3" style="margin-bottom:10px"><div class="card kpi"><div class="l">${T("Motos atendidas", "Bikes serviced")}</div><div class="v">${new Set(day.map((r) => r.data.placa)).size}</div></div><div class="card kpi"><div class="l">${T("Tiempo registrado", "Logged time")}</div><div class="v">${Math.floor(mins / 60)}h ${mins % 60}m</div></div><div class="card kpi"><div class="l">${T("Repuestos usados", "Parts used")}</div><div class="v">${day.reduce((s, r) => s + (r.data.repuestos || []).reduce((a, x) => a + num(x.qty), 0), 0)}</div></div></div>`;
     if (open.length) {
       const logs = (r) =>
         (S.cache.taller || [])
@@ -97,7 +97,7 @@ async function viewTaller(el) {
         cT = lvl("taller") >= 2;
       const btns = (r, started) =>
         `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto">${lvl("control") >= 1 ? `<button class="btn sm" data-cv="${r.id}">${T("Ver atención", "View ticket")}</button>` : ""}${cT ? `<button class="btn sm ${started ? "" : "pri"}" data-ct="${r.id}">${started ? T("Registrar avance", "Log progress") : T("Iniciar intervención", "Start work")}</button>` : ""}${cE && started ? `<button class="btn sm dark" data-cul="${r.id}">${T("Culminar", "Complete")}</button>` : ""}</div>`;
-      b += `<div class="card pad" style="margin-bottom:14px"><h3 style="margin-bottom:10px">${T("Motos asignadas al taller interno", "Bikes assigned to the internal shop")}</h3>`;
+      b += `<div class="card pad" style="margin-bottom:10px"><h3 style="margin-bottom:10px">${T("Motos asignadas al taller interno", "Bikes assigned to the internal shop")}</h3>`;
       if (enProc.length)
         b += `<div class="small b" style="margin:4px 0 6px;color:#e08a00">● ${T("En intervención", "In progress")} (${enProc.length})</div>${enProc
           .map((r) => {

@@ -559,7 +559,7 @@ function lvPeriodPanel(mod, M, st, rows, base) {
     }
   }
   const filt = !!(st.q || st.status);
-  let h = `<div class="grid g4" style="margin-bottom:12px"><div class="card kpi" ${filt ? 'style="outline:2px solid var(--red);outline-offset:-2px"' : ""}><div class="l" title="${esc(
+  let h = `<div class="grid g4" style="margin-bottom:10px"><div class="card kpi" ${filt ? 'style="outline:2px solid var(--red);outline-offset:-2px"' : ""}><div class="l" title="${esc(
     pm === "multi"
       ? String(st.months || "")
           .split("||")

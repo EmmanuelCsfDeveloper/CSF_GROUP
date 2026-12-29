@@ -85,7 +85,7 @@ function motosRotacion(motos, st) {
 
 function motosRepHtml(motos, st) {
   if (st.rclose)
-    return `<div class="card pad" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center"><b>${T("Informe de rotación de la flota", "Fleet rotation report")}</b><button class="btn sm" data-rtog>${T("Mostrar", "Show")}</button></div>`;
+    return `<div class="card pad" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center"><b>${T("Informe de rotación de la flota", "Fleet rotation report")}</b><button class="btn sm" data-rtog>${T("Mostrar", "Show")}</button></div>`;
   const R = motosRotacion(motos, st);
   const rows = R.rows;
   const disp = rows.filter((x) => x.m.data.estado === "Disponible");
@@ -136,7 +136,7 @@ function motosRepHtml(motos, st) {
         : st.rper === "ano"
           ? st.ry || today().slice(0, 4)
           : T("Últimos 30 días", "Last 30 days");
-  return `<div class="card pad" style="margin-bottom:12px">
+  return `<div class="card pad" style="margin-bottom:10px">
    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px"><div><h3 style="margin:0">${T("Informe de rotación de la flota", "Fleet rotation report")}</h3><div class="small muted">${T("Cantidad de alquileres y reservas por moto (no valores) · ", "Rentals and bookings count per bike · ")}${esc(lbl)} · ${fd(R.d1)} – ${fd(R.d2)}</div></div>
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><div class="seg">${[
       ["30", T("30 días", "30 days")],
@@ -161,8 +161,8 @@ function motosRepHtml(motos, st) {
             .join("")}</select>`
         : ""
     }<button class="btn sm" data-rmat>${T("Matriz mensual", "Monthly matrix")}</button><button class="btn sm ghost" data-rtog>${T("Ocultar", "Hide")}</button></div></div><div class="small muted" style="margin:-4px 0 8px">${T("En cada moto: cantidad de alquileres y reservas · % de días ocupada en el periodo", "Per bike: rentals & bookings count · % of days occupied")}</div>
-   <div class="grid g4" style="margin-bottom:12px"><div class="card kpi"><div class="l">${T("Alquileres y reservas", "Rentals & bookings")}</div><div class="v">${totN}</div><div class="s">${rows.length} ${T("motos activas", "active bikes")}</div></div><div class="card kpi"><div class="l">${T("Ocupación promedio", "Avg occupancy")}</div><div class="v">${ocP}%</div><div class="s">${T("días ocupada / días del periodo", "days occupied / period days")}</div></div><div class="card kpi"><div class="l">${T("En alquiler hoy", "On rent today")}</div><div class="v" style="color:var(--green)">${enC}</div></div><div class="card kpi ${sinMov ? "hot" : ""}"><div class="l">${T("Sin movimiento en el periodo", "No movement")}</div><div class="v">${sinMov}</div><div class="s">${T("motos sin alquiler ni reserva", "bikes with no rental")}</div></div></div>
-   <div class="grid g3" style="gap:12px;align-items:start"><div><div class="small b" style="margin-bottom:4px">${T("Más alquiladas", "Most rented")}</div>${top.map((x) => item(x, (x.n / mx) * 100, `${x.n} · ${x.pct}%`, "#1a9b5a")).join("") || '<p class="muted small">—</p>'}</div>
+   <div class="grid g4" style="margin-bottom:10px"><div class="card kpi"><div class="l">${T("Alquileres y reservas", "Rentals & bookings")}</div><div class="v">${totN}</div><div class="s">${rows.length} ${T("motos activas", "active bikes")}</div></div><div class="card kpi"><div class="l">${T("Ocupación promedio", "Avg occupancy")}</div><div class="v">${ocP}%</div><div class="s">${T("días ocupada / días del periodo", "days occupied / period days")}</div></div><div class="card kpi"><div class="l">${T("En alquiler hoy", "On rent today")}</div><div class="v" style="color:var(--green)">${enC}</div></div><div class="card kpi ${sinMov ? "hot" : ""}"><div class="l">${T("Sin movimiento en el periodo", "No movement")}</div><div class="v">${sinMov}</div><div class="s">${T("motos sin alquiler ni reserva", "bikes with no rental")}</div></div></div>
+   <div class="grid g3" style="gap:10px;align-items:start"><div><div class="small b" style="margin-bottom:4px">${T("Más alquiladas", "Most rented")}</div>${top.map((x) => item(x, (x.n / mx) * 100, `${x.n} · ${x.pct}%`, "#1a9b5a")).join("") || '<p class="muted small">—</p>'}</div>
     <div><div class="small b" style="margin-bottom:4px">${T("Menos alquiladas (disponibles)", "Least rented (available)")}</div>${low.map((x) => item(x, x.pct, `${x.n} · ${x.pct}%`, "#e08a00")).join("") || '<p class="muted small">—</p>'}</div>
     <div><div class="small b" style="margin-bottom:4px">${T("Más tiempo sin salir", "Longest idle")}</div>${idle.map((x) => item(x, 0, x.idle === null ? T("nunca ha salido", "never rented") : `${x.idle} ${T("días", "days")}`, "")).join("") || '<p class="muted small">—</p>'}</div></div>
    <div style="margin-top:14px"><div class="small b" style="margin-bottom:6px">${T("Alquileres por mes (toda la flota, últimos 12 meses)", "Rentals per month (whole fleet, last 12 months)")}</div><div style="display:flex;align-items:flex-end;gap:5px;height:110px">${months

@@ -100,15 +100,15 @@ async function viewGastosEmp(el) {
   const info = gEmpInfo(cur);
   let h = "";
   if (emps.length > 1 || isSuper())
-    h += `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:14px">${emps
+    h += `<div class="emps">${emps
       .map((e) => {
         const on = e.k === cur,
           m = tot(e.k),
           v = m.reduce((s, r) => s + num(r.data.conIva), 0);
-        return `<button data-gemp="${esc(e.k)}" class="card" style="text-align:left;padding:12px 14px;cursor:pointer;border:${on ? `2px solid ${e.c}` : "1px solid var(--b)"};border-left:6px solid ${e.c};background:${on ? e.c + "0d" : "#fff"};font:inherit;color:inherit"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font:800 16px var(--fd)">${esc(e.k)}</b>${lvlEmp(e.k) < 2 ? `<span class="pill">${T("Solo ver", "View only")}</span>` : ""}</div><div class="small muted" style="margin:2px 0 6px">${esc(L(e.d))}</div><div class="small">${T("Este mes", "This month")}: <b>${money(v)}</b> · ${m.length} ${m.length === 1 ? T("registro", "record") : T("registros", "records")}</div></button>`;
+        return `<button data-gemp="${esc(e.k)}" class="card emp ${on ? "on" : ""}" style="--c:${e.c};background:${on ? e.c + "0d" : "#fff"}"><div><b class="n">${esc(e.k)}</b>${lvlEmp(e.k) < 2 ? ` <span class="pill">${T("Solo ver", "View only")}</span>` : ""}</div><div class="small muted d">${esc(L(e.d))}</div><div class="small t">${T("Este mes", "This month")}: <b>${money(v)}</b> · ${m.length} ${m.length === 1 ? T("registro", "record") : T("registros", "records")}</div></button>`;
       })
       .join("")}</div>`;
-  h += `<div class="notice" style="margin-bottom:12px;border-left:4px solid ${info.c};background:${info.c}0d">${ic("info")}<div>${T("Estás viendo los costos y gastos de", "You are viewing expenses of")} <b>${esc(cur)}</b>. ${T("Los nuevos registros se guardan en esta empresa y usan sus propios tipos de gasto.", "New records are saved to this company with its own expense types.")}${cur !== "CSF Rentals" ? " " + T("No incluye la parte de motos, hojas de vida ni inventario de repuestos de CSF Rentals, y no entra en los informes financieros de CSF Rentals.", "Not included in CSF Rentals reports.") : ""}</div></div><div data-gl></div>`;
+  h += `<div class="notice fijo" style="border-left:4px solid ${info.c};background:${info.c}0d">${ic("info")}<div>${T("Estás viendo los costos y gastos de", "You are viewing expenses of")} <b>${esc(cur)}</b>. ${T("Los nuevos registros se guardan en esta empresa y usan sus propios tipos de gasto.", "New records are saved to this company with its own expense types.")}${cur !== "CSF Rentals" ? " " + T("No incluye la parte de motos, hojas de vida ni inventario de repuestos de CSF Rentals, y no entra en los informes financieros de CSF Rentals.", "Not included in CSF Rentals reports.") : ""}</div></div><div data-gl></div>`;
   el.innerHTML = h;
   el.querySelectorAll("[data-gemp]").forEach(
     (b) =>

@@ -59,7 +59,7 @@
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 .toolbar .sp {
   flex: 1;
@@ -97,16 +97,21 @@
 }
 .page-h {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 16px;
   flex-wrap: wrap;
-  margin-bottom: 18px;
+  margin-bottom: 12px;
+}
+.page-h > div:first-child {
+  flex: 1 1 320px;
 }
 .page-h p {
-  margin: 4px 0 0;
+  margin: 0;
   color: var(--muted);
-  max-width: 70ch;
+  font-size: 13.5px;
+  line-height: 1.35;
+  max-width: 130ch;
 }
 .card {
   background: var(--card);
@@ -114,11 +119,11 @@
   border-radius: var(--r);
 }
 .card.pad {
-  padding: 16px;
+  padding: 12px 14px;
 }
 .grid {
   display: grid;
-  gap: 14px;
+  gap: 10px;
 }
 .g2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -129,37 +134,42 @@
 .g4 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-@media (max-width: 1100px) {
+/* Los KPI caben de a cuatro salvo que el menú lateral deje poco ancho. */
+@media (max-width: 760px), (min-width: 901px) and (max-width: 1010px) {
+  .g3,
   .g4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .g3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 640px) {
   .g2,
-  .g3,
-  .g4 {
+  .g3 {
     grid-template-columns: 1fr;
   }
 }
+/* Grupo de tres KPI: siguen en fila aunque la pantalla sea angosta. */
+.grid.k3 {
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+}
 .kpi {
-  padding: 14px 16px;
+  padding: 9px 12px;
   position: relative;
   overflow: hidden;
 }
 .kpi .l {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
+  line-height: 1.25;
 }
 .kpi .v {
-  font: 700 30px/1.1 var(--fd);
-  margin-top: 4px;
+  font: 700 24px/1.1 var(--fd);
+  margin-top: 2px;
+  overflow-wrap: anywhere;
 }
 .kpi .s {
-  font-size: 12.5px;
+  font-size: 12px;
+  line-height: 1.3;
   color: var(--muted);
   margin-top: 2px;
 }
@@ -283,7 +293,7 @@ table.tbl {
   text-align: right;
 }
 .empty {
-  padding: 40px 16px;
+  padding: 24px 16px;
   text-align: center;
   color: var(--muted);
 }
@@ -295,7 +305,7 @@ table.tbl {
   display: flex;
   gap: 2px;
   border-bottom: 1px solid var(--line);
-  margin-bottom: 16px;
+  margin-bottom: 12px;
   overflow-x: auto;
 }
 .tabs button {
@@ -317,10 +327,13 @@ table.tbl {
   display: inline-flex;
   border: 1px solid var(--line);
   border-radius: var(--rs);
-  overflow: hidden;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
   background: #fff;
 }
 .seg button {
+  flex: none;
   border: 0;
   background: none;
   padding: 7px 12px;
@@ -346,4 +359,92 @@ table.tbl {
 }
 .bar.ok i {
   background: var(--green);
+}
+
+/* ---------- Selector de empresa (Ingresos, Gastos, Clientes) ---------- */
+.emps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.emp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 12px;
+  align-items: center;
+  text-align: left;
+  padding: 7px 12px;
+  cursor: pointer;
+  border-left: 6px solid var(--c);
+  font: inherit;
+  color: inherit;
+}
+.emp.on {
+  border-color: var(--c);
+  box-shadow: inset 0 0 0 1px var(--c);
+}
+.emp b.n {
+  font: 800 16px/1.2 var(--fd);
+}
+.emp .d {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+.emp .t {
+  text-align: right;
+}
+
+/* ---------- Bloque plegable ---------- */
+.pleg {
+  margin-bottom: 10px;
+}
+.pleg > summary {
+  width: fit-content;
+  padding: 2px 0;
+  margin-bottom: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.pleg .bars {
+  max-height: 172px;
+  overflow-y: auto;
+}
+
+@media (max-width: 640px) {
+  .page-h p,
+  .notice.fijo > div {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .emps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .emp {
+    display: block;
+    padding: 7px 10px;
+  }
+  .emp .d {
+    display: none;
+  }
+  .emp .t {
+    text-align: left;
+  }
+}
+
+/* Gráfica semanal de Ingresos */
+.wkg {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 10px 22px;
+  margin-top: 8px;
+  align-items: end;
+}
+@media (max-width: 640px) {
+  .wkg {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

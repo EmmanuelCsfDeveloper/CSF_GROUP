@@ -43,7 +43,7 @@ async function viewCaja(el) {
     };
     return;
   }
-  h += `<div class="grid g4" style="margin-bottom:18px">${cajas
+  h += `<div class="grid g4" style="margin-bottom:10px">${cajas
     .map((c) => {
       const d = c.data,
         s = cajaSaldo(c.id),
@@ -94,7 +94,7 @@ async function viewCaja(el) {
   const can2 = lvl("caja") >= 2;
   h += `<div class="card pad"><div class="toolbar" style="margin-bottom:10px"><h2 style="margin-right:6px">${esc(d.nombre)}</h2>${d.privada === "Sí" ? `<span class="pill dark">🔒</span>` : ""}<select data-month class="inp"><option value="">${T("Todos los movimientos", "All entries")}</option>${months.map((x) => `<option value="${x}" ${x === m ? "selected" : ""}>${esc(monthName(x))}</option>`).join("")}</select><div class="sp"></div>
    ${can2 ? `<button class="btn pri" data-eg>${ic("cash", 15)} ${T("Registrar gasto", "Record expense")}</button><button class="btn" data-in>${ic("plus", 15)} ${T("Ingreso / fondeo", "Income / funding")}</button>` : ""}${can2 && cap && saldoAct < cap ? `<button class="btn" data-repo title="${T("Completa la caja hasta su capital", "Top up to capital")}">${ic("repeat", 15)} ${T("Reponer", "Replenish")} ${money(cap - saldoAct)}</button>` : ""}<button class="btn sm" data-csv>${ic("dl", 15)} CSV</button>${isSuper() ? `<button class="btn sm" data-editbox>${ic("edit", 15)} ${T("Editar caja", "Edit box")}</button>` : ""}</div>
-   <div class="grid g4" style="margin-bottom:14px"><div class="card kpi"><div class="l">${m ? T("Saldo inicial del mes", "Opening balance") : T("Capital asignado", "Assigned capital")}</div><div class="v">${money(m ? ini : cap)}</div></div><div class="card kpi"><div class="l">${T("Entradas", "Money in")}</div><div class="v">${money(ing)}</div></div><div class="card kpi"><div class="l">${T("Salidas", "Money out")}</div><div class="v">${money(egr)}</div></div><div class="card kpi ${(m ? ini + ing - egr : saldoAct) < 0 ? "hot" : ""}"><div class="l">${m ? T("Saldo al cierre", "Closing balance") : T("Saldo actual", "Current balance")}</div><div class="v">${money(m ? ini + ing - egr : saldoAct)}</div></div></div>`;
+   <div class="grid g4" style="margin-bottom:10px"><div class="card kpi"><div class="l">${m ? T("Saldo inicial del mes", "Opening balance") : T("Capital asignado", "Assigned capital")}</div><div class="v">${money(m ? ini : cap)}</div></div><div class="card kpi"><div class="l">${T("Entradas", "Money in")}</div><div class="v">${money(ing)}</div></div><div class="card kpi"><div class="l">${T("Salidas", "Money out")}</div><div class="v">${money(egr)}</div></div><div class="card kpi ${(m ? ini + ing - egr : saldoAct) < 0 ? "hot" : ""}"><div class="l">${m ? T("Saldo al cierre", "Closing balance") : T("Saldo actual", "Current balance")}</div><div class="v">${money(m ? ini + ing - egr : saldoAct)}</div></div></div>`;
   if (!rows.length)
     h += `<div class="empty">${T("Sin movimientos en este periodo.", "No entries in this period.")}</div>`;
   else {
