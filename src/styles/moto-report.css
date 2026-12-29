@@ -1,0 +1,358 @@
+/* ---------- Reporte de motos ---------- */
+.rm-per {
+  color: #c9c9cf;
+  text-align: right;
+}
+.rm-per b {
+  color: #fff;
+}
+.rm-kp,
+.rm-des {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.rm-des {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+:is(.rm-kp, .rm-des) > * {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: #fff;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+:is(.rm-kp, .rm-des) > button {
+  cursor: pointer;
+}
+:is(.rm-kp, .rm-des) > button:hover {
+  border-color: #999;
+}
+.rm-kp > [aria-pressed="true"] {
+  border-color: var(--black);
+  box-shadow: inset 0 0 0 1px var(--black);
+}
+.rm :is(.rm-kp, .rm-des) :is(.l, .s) {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.rm-kp .v {
+  font: 800 22px/1.1 var(--fd);
+  overflow-wrap: anywhere;
+}
+.rm-des .m {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.rm-des b {
+  font: 700 17px/1.15 var(--fd);
+}
+.rm-cam {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rm-cam.sube {
+  color: var(--green);
+}
+.rm-cam.baja {
+  color: var(--red2);
+}
+.rm-cal {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 10px;
+  padding: 7px 12px;
+  border-radius: var(--r);
+  background: var(--amberbg);
+  font-size: 13px;
+}
+.rm-cal svg {
+  flex: none;
+  color: var(--amber);
+}
+.rm-cal span {
+  flex: 1;
+}
+.rm-gr {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.rm-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.rm-h h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.rm-h .seg button {
+  padding: 4px 10px;
+  font-size: 12.5px;
+}
+.rm-meses {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.rm-meses button {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 118px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: 12px/1.2 var(--fb);
+  color: var(--text);
+  cursor: pointer;
+}
+.rm-meses button:hover {
+  background: var(--g1);
+}
+.rm-meses i {
+  width: min(24px, 70%);
+  border-radius: 4px 4px 0 0;
+  background: var(--g7);
+}
+.rm-meses :is(button:hover, .on) i {
+  background: var(--red);
+}
+.rm-meses .t {
+  width: 100%;
+  border-top: 1px solid var(--g3);
+  margin-top: -3px;
+  padding-top: 3px;
+  color: var(--muted);
+}
+.rm-meses .on .t {
+  color: var(--text);
+  font-weight: 700;
+}
+.rm-meses .n {
+  white-space: nowrap;
+}
+.rm-meses button:is(:hover, :focus-visible)::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: var(--black);
+  color: #fff;
+  white-space: nowrap;
+}
+.rm-meses button:nth-child(-n + 2)::after {
+  left: 0;
+  transform: none;
+}
+.rm-meses button:nth-last-child(-n + 2)::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.rm-tipos {
+  max-height: 122px;
+  overflow-y: auto;
+}
+.rm-tipos button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 105px minmax(30px, 1fr) auto 38px;
+  align-items: center;
+  gap: 10px;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rm-tipos button:hover {
+  background: var(--g1);
+}
+.rm-tipos u {
+  display: block;
+  height: 10px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--g7);
+}
+.rm-tipos b {
+  font-variant-numeric: tabular-nums;
+}
+.rm-tipos em {
+  font-style: normal;
+  text-align: right;
+  color: var(--muted);
+}
+.rm-res {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.rm-res .pill {
+  border: 0;
+  cursor: pointer;
+}
+.rm-t.tbl {
+  font-size: 13px;
+}
+.rm-t.tbl :is(th, td) {
+  padding: 7px 10px;
+}
+.rm-t.tbl td {
+  vertical-align: middle;
+}
+.rm-t th button {
+  all: unset;
+  cursor: pointer;
+}
+.rm-t th button:focus-visible {
+  outline: 2px solid var(--black);
+  outline-offset: 2px;
+}
+.rm-t .rm-mo {
+  white-space: nowrap;
+}
+.rm-t :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #fff;
+}
+.rm-t :is(thead, tfoot) :first-child:is(th, td) {
+  background: #fafafa;
+}
+.rm-pl {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+button.lk.rm-v {
+  color: inherit;
+  text-decoration-color: var(--g3);
+  text-underline-offset: 3px;
+}
+button.lk.rm-v:hover {
+  text-decoration-color: currentColor;
+}
+.rm-oc {
+  display: grid;
+  grid-template-columns: 42px minmax(50px, 1fr);
+  align-items: center;
+  gap: 1px 6px;
+  min-width: 120px;
+}
+.rm-oc small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}
+.rm-oc .bar.med i {
+  background: var(--amber);
+}
+@media (max-width: 1100px) {
+  .rm-kp {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .rm-des {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rm-gr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .rm-per {
+    text-align: left;
+  }
+  .rm-kp {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rm-meses .sec {
+    display: none;
+  }
+  .rm-tipos {
+    max-height: none;
+  }
+  .rm-fil > * {
+    flex: 1 1 140px;
+    max-width: none;
+  }
+  .rm-fil > :is(.seg, .search) {
+    flex-basis: 100%;
+  }
+  .rm-fil .seg button {
+    flex: 1;
+  }
+  /* La tabla se vuelve una tarjeta por moto: todo a la vista, sin desplazar a lo ancho */
+  .rm-t,
+  .rm-t :is(tbody, tfoot) {
+    display: block;
+  }
+  .rm-t thead {
+    display: none;
+  }
+  .rm-t tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px 12px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .rm-t.tbl td {
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    white-space: normal;
+  }
+  .rm-t.tbl td::before {
+    content: attr(data-l);
+    display: block;
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .rm-t td:first-child {
+    position: static;
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .rm-t.tbl td:first-child::before,
+  .rm-t td:is(.sin, [colspan]) {
+    display: none;
+  }
+}

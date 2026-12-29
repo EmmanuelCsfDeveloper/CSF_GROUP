@@ -11,7 +11,7 @@ import {
   plateH,
   today,
 } from "../../core/utils.js";
-import { motoRentals } from "./alquileres.js";
+import { indiceAlquileres, motoRentals } from "./alquileres.js";
 import { modal } from "../../ui/modal.js";
 
 /* ---- Informe de rotación (cantidades, no valores) ---- */
@@ -41,9 +41,10 @@ function motosRotacion(motos, st) {
       !["Vendida", "Uso personal"].includes(m.data.estado) &&
       m.data.uso !== "Uso personal",
   );
+  const indice = indiceAlquileres();
   const rows = act.map((m) => {
     const P = String(m.data.placa).toUpperCase();
-    const L = motoRentals(P);
+    const L = motoRentals(P, indice);
     const inP = L.filter((x) => x.f1 <= d2 && x.f2 >= d1);
     const alq = inP.filter(
         (x) => x.f1 <= td && x.estado !== "Confirmada",
@@ -121,8 +122,9 @@ function motosRepHtml(motos, st) {
     return iso(x).slice(0, 7);
   });
   const cnt = {};
+  const indice = indiceAlquileres();
   for (const x of rows)
-    for (const r of motoRentals(x.P))
+    for (const r of motoRentals(x.P, indice))
       if (r.estado !== "Confirmada") {
         const k = String(r.f1).slice(0, 7);
         cnt[k] = (cnt[k] || 0) + 1;
@@ -179,10 +181,11 @@ function motosMatriz(motos) {
     iso(new Date(now.getFullYear(), now.getMonth() - 5 + i, 1)).slice(0, 7),
   );
   const act = motos.filter((m) => !["Vendida"].includes(m.data.estado));
+  const indice = indiceAlquileres();
   const R = act
     .map((m) => {
       const P = String(m.data.placa).toUpperCase();
-      const L = motoRentals(P).filter((x) => x.estado !== "Confirmada");
+      const L = motoRentals(P, indice).filter((x) => x.estado !== "Confirmada");
       const c = months.map(
         (k) => L.filter((x) => String(x.f1).startsWith(k)).length,
       );

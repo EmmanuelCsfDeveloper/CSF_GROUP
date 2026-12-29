@@ -20,14 +20,38 @@ import { showDetail } from "../../ui/detail.js";
 import { closeDrawer } from "../../ui/modal.js";
 
 /* ===================== MOTOS · alquileres en la hoja de vida + informe de rotación ===================== */
-function motoRentals(placa) {
+/* Reservas y ventas de alquiler agrupadas por placa. Quien recorra toda la flota lo crea una vez
+   y lo pasa a motoRentals: sin él, cada moto volvería a leer todos los registros. */
+function indiceAlquileres() {
+  const agrupar = (filas, placaDe) => {
+    const m = new Map();
+    for (const r of filas) {
+      const p = String(placaDe(r) || "").toUpperCase();
+      if (m.has(p)) m.get(p).push(r);
+      else m.set(p, [r]);
+    }
+    return m;
+  };
+  const RS = S.cache.reservas || [];
+  return {
+    res: agrupar(
+      RS.filter(
+        (r) => !["Cancelada", "Lista de espera"].includes(r.data.estado),
+      ),
+      (r) => r.data.placa,
+    ),
+    ing: agrupar(
+      (S.cache.ingresos || []).filter((i) => i.data.concepto === "Alquiler"),
+      (i) => i.data.placa || i.ref,
+    ),
+    linked: new Set(RS.map((r) => r.data.ingresoId).filter(Boolean)),
+  };
+}
+
+function motoRentals(placa, indice = indiceAlquileres()) {
   const P = String(placa || "").toUpperCase();
   const out = [];
-  const RS = (S.cache.reservas || []).filter(
-    (r) =>
-      String(r.data.placa || "").toUpperCase() === P &&
-      !["Cancelada", "Lista de espera"].includes(r.data.estado),
-  );
+  const RS = indice.res.get(P) || [];
   for (const r of RS) {
     const d = r.data;
     out.push({
@@ -49,18 +73,10 @@ function motoRentals(placa) {
       codigo: d.codigo || "",
     });
   }
-  const linked = new Set(
-    (S.cache.reservas || []).map((r) => r.data.ingresoId).filter(Boolean),
-  );
-  for (const i of S.cache.ingresos || []) {
+  for (const i of indice.ing.get(P) || []) {
     const d = i.data;
     if (
-      d.concepto !== "Alquiler" ||
-      String(d.placa || i.ref || "").toUpperCase() !== P
-    )
-      continue;
-    if (
-      linked.has(i.id) ||
+      indice.linked.has(i.id) ||
       d.ocupacionId ||
       d.reservaId ||
       d.extiendeId ||
@@ -181,4 +197,4 @@ function installMotosAlquileres() {
   })();
 }
 
-export { motoRentals, installMotosAlquileres };
+export { indiceAlquileres, motoRentals, installMotosAlquileres };

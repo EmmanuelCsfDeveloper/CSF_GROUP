@@ -1,4 +1,4 @@
-const APP_VERSION = "2026.12.29-1418";
+const APP_VERSION = "2026.12.29-1428";
 
 /* Efectos de carga (ver src/app/bootstrap.js: el orden importa). */
 function installAppVersion() {

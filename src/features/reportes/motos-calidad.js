@@ -1,6 +1,7 @@
+import { perezosa } from "../../app/perezosas.js";
 import { ROUTES } from "../../app/routes.js";
 import { render } from "../../app/shell.js";
-import { load, motoBy, saveRec } from "../../core/data.js";
+import { motoBy, saveRec } from "../../core/data.js";
 import { T } from "../../core/i18n.js";
 import { ic } from "../../core/icons.js";
 import { isSuper, lvl } from "../../core/permissions.js";
@@ -19,7 +20,7 @@ import {
   toast,
   unaVez,
 } from "../../core/utils.js";
-import { rmTot, setRmIngMoto, setViewRepMotos, viewRepMotos } from "./motos.js";
+import { rmTot } from "./motos.js";
 import { openForm } from "../../ui/form.js";
 import { confirmBox, modal } from "../../ui/modal.js";
 import { MS_KEYS } from "../../ui/multi-select.js";
@@ -57,6 +58,11 @@ function rmPlateFix() {
     out[i.id] = { orig: p, sug: s };
   }
   return out;
+}
+
+/* Las ventas cambian mientras la pantalla está abierta: el reporte lo recalcula al pintarse. */
+function rmRevisarPlacas() {
+  RM_FIX = rmPlateFix();
 }
 
 const rmPlaca = (r) => {
@@ -237,6 +243,7 @@ async function rmCalidadModal() {
 
 /* Efectos de carga (ver src/app/bootstrap.js: el orden importa). */
 function installReportesMotosCalidad() {
+  const fn = perezosa(() => import("./motos-vista.js"), "viewRepMotos");
   (function () {
     const R2 = {};
     for (const [k, v] of Object.entries(ROUTES)) {
@@ -246,7 +253,7 @@ function installReportesMotosCalidad() {
           t: ["Reporte motos", "Fleet report"],
           icon: "chart",
           g: v.g,
-          fn: viewRepMotos,
+          fn,
           mods: ["motos", "ingresos", "reservas"],
           show: () => isSuper() || lvl("reportes") >= 1,
         };
@@ -256,7 +263,7 @@ function installReportesMotosCalidad() {
         t: ["Reporte motos", "Fleet report"],
         icon: "chart",
         g: 3,
-        fn: viewRepMotos,
+        fn,
         mods: ["motos", "ingresos", "reservas"],
         show: () => isSuper() || lvl("reportes") >= 1,
       };
@@ -264,98 +271,12 @@ function installReportesMotosCalidad() {
     Object.assign(ROUTES, R2);
   })();
 
-  /* ===== Reporte motos v2: KPIs con detalle, estado multi, calidad de datos ===== */
+  /* El filtro de estado del reporte permite elegir varios */
   MS_KEYS.push("rmest");
-
-  setRmIngMoto((P) =>
-    (S.cache.ingresos || []).filter(
-      (r) =>
-        rmPlaca(r) === P &&
-        !["Venta moto", "Comisión venta moto"].includes(r.data.concepto),
-    ),
-  );
-
-  (function () {
-    const orig = viewRepMotos;
-    setViewRepMotos(async function (el) {
-      await Promise.all([load("motos"), load("ingresos").catch(() => [])]);
-      RM_FIX = rmPlateFix();
-      await orig(el);
-      const st = S.params.rmot;
-      // filtro por indicador
-      const kp = $(".kp", el);
-      if (kp) {
-        const keys = ["all", "alq", "dias", "diasc", "ing", "sin"];
-        [...kp.children].forEach((c, i) => {
-          c.dataset.rmk = keys[i];
-          c.title = T("Ver el detalle", "See details");
-          if (st.kf === keys[i]) c.style.outline = "2px solid #0b0b0b";
-        });
-      }
-      const Q = rmCalidad();
-      const bar = document.createElement("div");
-      bar.className = "card pad";
-      bar.style.cssText =
-        "margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-left:4px solid #955b00";
-      bar.innerHTML = `<b>${T("Calidad de datos", "Data quality")}</b><span class="small">${Q.sinPl.length} ${T("ventas sin placa", "sales without plate")} · ${Q.malPl.length} ${T("placas mal escritas", "misspelled plates")} (${Q.conSug.length} ${T("asignadas por sugerencia", "auto-matched")}) · ${Q.diasMal.length} ${T("con días cobrados inválidos", "with invalid days")}</span><button class="btn sm" data-rmq2 style="margin-left:auto">${T("Revisar y corregir", "Review & fix")}</button>`;
-      const hero = $(".hero", el);
-      if (hero && (Q.sinPl.length || Q.malPl.length || Q.diasMal.length))
-        hero.after(bar);
-      if (st.kf && st.kf !== "all") {
-        const lbl = {
-          alq: T(
-            "Motos con alquileres en el periodo",
-            "Bikes rented in period",
-          ),
-          dias: T("Ordenadas por días alquilados", "Sorted by days rented"),
-          diasc: T("Ordenadas por días cobrados", "Sorted by days charged"),
-          ing: T("Motos con ingresos en el periodo", "Bikes with income"),
-          sin: T(
-            "Motos sin movimiento en el periodo",
-            "Bikes with no movement",
-          ),
-        }[st.kf];
-        const tb = $(".tbl-wrap", el);
-        if (tb) {
-          const chip = document.createElement("div");
-          chip.style.cssText = "margin:0 0 8px";
-          chip.innerHTML = `<span class="pill dark" style="font-size:12.5px">${esc(lbl)} · <button type="button" class="lk" data-rmkx style="color:#fff">${T("quitar", "clear")} ✕</button></span>`;
-          tb.before(chip);
-          setTimeout(
-            () => chip.scrollIntoView({ behavior: "smooth", block: "start" }),
-            60,
-          );
-        }
-      }
-      const oc = el.onclick;
-      el.onclick = (e) => {
-        const k = e.target.closest("[data-rmk]");
-        if (k) {
-          st.kf = k.dataset.rmk === "all" ? "" : k.dataset.rmk;
-          const ord = {
-            alq: "alq",
-            dias: "dias",
-            diasc: "diasc",
-            ing: "ing",
-            sin: "idle",
-          }[st.kf];
-          if (ord) st.ord = ord;
-          return viewRepMotos(el);
-        }
-        if (e.target.closest("[data-rmkx]")) {
-          st.kf = "";
-          return viewRepMotos(el);
-        }
-        if (e.target.closest("[data-rmq2]")) return rmCalidadModal();
-        return oc && oc(e);
-      };
-    });
-    if (ROUTES.repmotos) ROUTES.repmotos.fn = viewRepMotos;
-  })();
 }
 
 export {
-  RM_FIX,
+  rmRevisarPlacas,
   rmPlateFix,
   rmPlaca,
   rmDiasC,
