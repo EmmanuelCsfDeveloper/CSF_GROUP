@@ -104,6 +104,8 @@ async function showDetail(mod, rec) {
       .select("data")
       .eq("module", mod + "_priv")
       .eq("ref", rec.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
     if (pr) privData = pr.data;
   }

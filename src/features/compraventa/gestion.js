@@ -17,6 +17,7 @@ import {
   num,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { sumL } from "../../domain/pagos.js";
 import { clientSync } from "../clientes/modulo.js";
@@ -118,12 +119,12 @@ function cvLead(r, idx, done) {
   $("[data-ok]", m).onclick = () => save(false);
   const rb = $("[data-rm]", m);
   if (rb)
-    rb.onclick = async () => {
+    rb.onclick = unaVez(async () => {
       if (
         await confirmBox(T("¿Eliminar este interesado?", "Delete this lead?"))
       )
         save(true);
-    };
+    });
 }
 
 function cvGestion(r, done) {
@@ -136,7 +137,7 @@ function cvGestion(r, done) {
       foot: `<button class="btn" data-x>${T("Cancelar", "Cancel")}</button><button class="btn pri" data-ok>${T("Guardar", "Save")}</button>`,
     },
   );
-  $("[data-ok]", m).onclick = async () => {
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const dt = $("[data-dt]", m).value.trim();
     if (!dt) return toast(T("Escribe el detalle", "Enter the detail"), 1);
     const ii = $("[data-i]", m).value;
@@ -173,7 +174,7 @@ function cvGestion(r, done) {
       render();
       done && done();
     }
-  };
+  });
 }
 
 function cvSell(r, done) {
@@ -330,7 +331,7 @@ function cvSell(r, done) {
       if (num(l.oferta)) $('[data-k="valor"]', m).value = mIn(l.oferta);
       hint();
     };
-  $("[data-ok]", m).onclick = async () => {
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const g = (k) => {
       const i = $(`[data-k="${k}"]`, m);
       return i.matches("[data-money]") ? num(i.value) : i.value.trim();
@@ -522,7 +523,7 @@ function cvSell(r, done) {
     render();
     if (!d.venta) cvReceipt(nr);
     else done && done();
-  };
+  });
 }
 
 function cvReceipt(r) {
@@ -564,7 +565,7 @@ function cvPrecio(r, done) {
         : "";
   };
   m.addEventListener("input", dif);
-  $("[data-ok]", m).onclick = async () => {
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const p = num($("[data-p]", m).value),
       mi = num($("[data-m]", m).value),
       mo = $("[data-mo]", m).value.trim();
@@ -609,7 +610,7 @@ function cvPrecio(r, done) {
     } catch (e) {
       toast(errMsg(e), 1);
     }
-  };
+  });
 }
 
 /* Efectos de carga (ver src/app/bootstrap.js: el orden importa). */

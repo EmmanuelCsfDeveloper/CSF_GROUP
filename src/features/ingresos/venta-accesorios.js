@@ -204,13 +204,16 @@ function installIngresosVentaAccesorios() {
       }
       if (ok) {
         if (S.inv) S.inv.stale = true;
-        await saveRec(
-          "ingresos",
-          row,
-          Object.assign({}, x, { invLines: x.invLines }),
-          row.sede,
-          row.ref,
-        ).catch(() => {});
+        /* Sin este enlace, al editar la venta se descontaría otra vez del inventario */
+        const enlazar = () =>
+          saveRec(
+            "ingresos",
+            row,
+            Object.assign({}, x, { invLines: x.invLines }),
+            row.sede,
+            row.ref,
+          );
+        await enlazar().catch(enlazar);
         toast(
           `${ok} ${T("artículo(s) descontado(s) del inventario", "item(s) deducted from inventory")}`,
         );
@@ -233,7 +236,15 @@ function installIngresosVentaAccesorios() {
                 l.mv,
                 T("Venta eliminada en Ventas e ingresos", "Sale deleted"),
               );
-            } catch (_) {}
+            } catch (e) {
+              toast(
+                T(
+                  "La cantidad vendida no volvió al inventario; corrígela a mano: ",
+                  "Sold quantity was not returned to stock; fix it manually: ",
+                ) + errMsg(e),
+                1,
+              );
+            }
           }
         if (S.inv) S.inv.stale = true;
       }

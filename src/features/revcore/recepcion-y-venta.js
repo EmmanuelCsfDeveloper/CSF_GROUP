@@ -22,6 +22,7 @@ import {
   toast,
   today,
   uid,
+  unaVez,
 } from "../../core/utils.js";
 import { statusPill } from "../../domain/pagos.js";
 import { clientSync } from "../clientes/modulo.js";
@@ -136,7 +137,7 @@ function rcReceive() {
     prev();
   });
   prev();
-  $("[data-ok]", m).onclick = async () => {
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const a = art();
     let list;
     if (mode === "s") {
@@ -206,8 +207,8 @@ function rcReceive() {
     }));
     const btn = $("[data-ok]", m);
     btn.disabled = true;
+    const out = [];
     try {
-      const out = [];
       for (let i = 0; i < rows.length; i += 200) {
         const { data, error } = await SB.from("records")
           .insert(rows.slice(i, i + 200))
@@ -231,10 +232,23 @@ function rcReceive() {
       toast(`${out.length} ${T("unidades ingresadas", "units received")}`);
       render();
     } catch (err) {
+      if (out.length) {
+        /* Repetir ingresaría de nuevo las unidades que ya quedaron */
+        S.cache.revcore = (S.cache.revcore || []).concat(out);
+        m.remove();
+        render();
+        return toast(
+          T(
+            `Se ingresaron ${out.length} de ${rows.length} unidades y algo falló después. Revisa cuáles faltan y sus costos antes de repetir: `,
+            `${out.length} of ${rows.length} units were received, then something failed. Check what is missing before retrying: `,
+          ) + errMsg(err),
+          1,
+        );
+      }
       btn.disabled = false;
       toast(errMsg(err), 1);
     }
-  };
+  });
 }
 
 const rcAlloc = (total, ws) => {
@@ -453,7 +467,7 @@ async function rcSell(unitId) {
     }
   });
   draw();
-  $("[data-ok]", m).onclick = async () => {
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const c = calc();
     if (!lines.length)
       return toast(T("Agrega al menos una unidad", "Add at least one unit"), 1);
@@ -678,7 +692,7 @@ async function rcSell(unitId) {
       btn.disabled = false;
       toast(errMsg(err), 1);
     }
-  };
+  });
 }
 
 function rcReceipt(key) {

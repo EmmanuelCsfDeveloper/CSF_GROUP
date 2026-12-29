@@ -1,5 +1,5 @@
 import { render } from "../../app/shell.js";
-import { renderFiles } from "../../core/attachments.js";
+import { renderFiles, subirOAvisar } from "../../core/attachments.js";
 import {
   load,
   loadMotos,
@@ -11,7 +11,6 @@ import { T } from "../../core/i18n.js";
 import { ic } from "../../core/icons.js";
 import { lvl } from "../../core/permissions.js";
 import { S } from "../../core/state.js";
-import { SB } from "../../core/supabase.js";
 import {
   $,
   errMsg,
@@ -25,6 +24,7 @@ import {
   plateN,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import {
   CT_COMB,
@@ -126,7 +126,7 @@ async function inForm(o) {
     $("[data-fcount]", m).textContent =
       `${fotos.length} ${T("foto(s)", "photo(s)")}`;
   };
-  $("[data-ok]", m).onclick = async () => {
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const pl = plateN(gi("placa"));
     const mo = motoBy(pl);
     if (!mo) return toast(T("Elige la moto", "Pick the bike"), 1);
@@ -166,14 +166,10 @@ async function inForm(o) {
       if (sig.has()) {
         const b = await sig.blob();
         if (b)
-          await SB.storage
-            .from("adjuntos")
-            .upload(
-              `contratos/${row.id}/${Date.now()}_firma_inspeccion.png`,
-              b,
-              { upsert: false },
-            )
-            .catch(() => {});
+          await subirOAvisar(
+            `contratos/${row.id}/${Date.now()}_firma_inspeccion.png`,
+            b,
+          );
       }
       const cid = gi("contratoId");
       m.remove();
@@ -193,7 +189,7 @@ async function inForm(o) {
       btn.textContent = T("Guardar inspección", "Save");
       toast(errMsg(err), 1);
     }
-  };
+  });
 }
 
 async function inLink(ins, cr) {
@@ -347,14 +343,14 @@ async function inFicha(id) {
   });
   const b = $("[data-ilinkgo]", m);
   if (b)
-    b.onclick = async () => {
+    b.onclick = unaVez(async () => {
       const cid = $("[data-ilink]", m).value;
       if (!cid) return toast(T("Elige el contrato", "Pick a contract"), 1);
       const cr = (S.cache.contratos || []).find((x) => x.id === cid);
       await inLink(r, cr);
       m.remove();
       render();
-    };
+    });
 }
 
 export { inForm, inLink, inFicha };

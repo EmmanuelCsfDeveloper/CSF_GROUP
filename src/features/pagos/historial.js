@@ -19,6 +19,7 @@ import {
   pd,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { dueBadge } from "../../domain/pagos.js";
 import { computeAlerts } from "../alertas/index.js";
@@ -95,7 +96,7 @@ async function viewPagosOld(el) {
           moneyFmt(e2.target, e2);
         }
       });
-      $("[data-ok]", mm).onclick = async () => {
+      $("[data-ok]", mm).onclick = unaVez(async () => {
         const d = Object.assign({}, r.data);
         d.paid = Object.assign({}, d.paid || {});
         d.paid[ym] = {
@@ -113,7 +114,7 @@ async function viewPagosOld(el) {
         } catch (err) {
           toast(errMsg(err), 1);
         }
-      };
+      });
       return;
     }
     const u = e.target.closest("[data-unpay]");

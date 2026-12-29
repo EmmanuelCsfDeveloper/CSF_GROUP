@@ -25,6 +25,7 @@ import {
   toast,
   today,
   uid,
+  unaVez,
 } from "../../core/utils.js";
 import { esFestivo } from "../../domain/festivos.js";
 import { CT_EMP } from "../contratos/modulo.js";
@@ -182,7 +183,7 @@ async function depDevolver(r) {
     };
   };
   rest();
-  $("[data-ok]", m).onclick = async () => {
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const v = num($("[data-v]", m).value);
     if (v <= 0)
       return toast(T("Indica el valor a devolver", "Enter the amount"), 1);
@@ -267,7 +268,7 @@ async function depDevolver(r) {
       ))
     )
       depRecibo(r2_, x, "dev");
-  };
+  });
 }
 
 async function depAplicar(r) {

@@ -18,6 +18,7 @@ import {
   plateN,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { cliDoc } from "../clientes/modulo.js";
 import { CT_COLR, ctEst, ctL2 } from "./documentos.js";
@@ -69,7 +70,7 @@ async function motosHistImport() {
     return L;
   };
   $("[data-hpv]", m).onclick = prev;
-  $("[data-hok]", m).onclick = async () => {
+  $("[data-hok]", m).onclick = unaVez(async () => {
     const L = prev().filter((x) => x.rec && x.v);
     if (!L.length) return toast(T("No hay datos válidos", "No valid data"), 1);
     if (
@@ -103,7 +104,7 @@ async function motosHistImport() {
     S._mres = null;
     toast(`${n} ${T("moto(s) actualizadas", "bike(s) updated")}`);
     render();
-  };
+  });
 }
 
 /* Efectos de carga (ver src/app/bootstrap.js: el orden importa). */

@@ -20,7 +20,7 @@ const esc = (s) =>
 
 const num = (v) => {
   if (v == null || v === "") return 0;
-  if (typeof v === "number") return v;
+  if (typeof v === "number") return Number.isFinite(v) ? v : 0;
   const n = parseFloat(
     String(v)
       .replace(/[^\d.,-]/g, "")
@@ -177,6 +177,7 @@ const _fdl = (s) => {
 };
 
 const monthName = (ym) => {
+  if (!/^\d{4}-(0[1-9]|1[0-2])/.test(ym || "")) return "";
   const [y, m] = ym.split("-");
   return (S.lang === "en" ? MON : MES)[+m - 1] + " " + y;
 };
@@ -186,6 +187,7 @@ const curYM = () => today().slice(0, 7);
 const fdt = (s) => {
   if (!s) return "";
   const d = new Date(s);
+  if (isNaN(d)) return "";
   return fd(iso(d)) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
 };
 
@@ -214,7 +216,23 @@ const debounce = (f, ms = 250) => {
   };
 };
 
+/* Evita el doble clic: mientras la acción anterior no termine, los clics nuevos se ignoran. */
+const unaVez = (fn) => {
+  let ocupado = false;
+  return async function (...a) {
+    if (ocupado) return;
+    ocupado = true;
+    try {
+      return await fn.apply(this, a);
+    } finally {
+      ocupado = false;
+    }
+  };
+};
+
 function toast(msg, err) {
+  /* Sin conexión fallan muchas consultas a la vez: el mismo aviso se muestra una sola vez */
+  if ($$("#toasts .toast").some((x) => x.textContent === String(msg))) return;
   const t = document.createElement("div");
   t.className = "toast" + (err ? " err" : "");
   t.textContent = msg;
@@ -266,6 +284,31 @@ function errMsg(e) {
       "No hay conexión con el servidor. Revisa tu internet y abre la página publicada en Netlify (no la vista previa del archivo).",
       "Cannot reach the server. Check your internet and open the published Netlify page (not the file preview).",
     );
+  if (/abort/i.test(m))
+    return T(
+      "El servidor tardó demasiado en responder. Inténtalo de nuevo.",
+      "The server took too long to respond. Try again.",
+    );
+  if (/statement timeout/i.test(m))
+    return T(
+      "La base de datos tardó demasiado en responder. Inténtalo de nuevo.",
+      "The database took too long to respond. Try again.",
+    );
+  if (/JWT|refresh token/i.test(m))
+    return T(
+      "Tu sesión venció. Recarga la página e ingresa de nuevo.",
+      "Your session expired. Reload the page and sign in again.",
+    );
+  if (/JSON object requested/i.test(m))
+    return T(
+      "El registro ya no existe o no tienes permiso para modificarlo.",
+      "The record no longer exists or you are not allowed to change it.",
+    );
+  if (/maximum allowed size|payload too large/i.test(m))
+    return T(
+      "El archivo es demasiado grande para subirlo.",
+      "The file is too large to upload.",
+    );
   if (/Email not confirmed/i.test(m))
     return T(
       "Tu correo no está confirmado. Pide al super administrador que te asigne la contraseña de nuevo.",
@@ -306,6 +349,7 @@ export {
   plateH,
   sedeN,
   debounce,
+  unaVez,
   toast,
   ERRS,
   errMsg,

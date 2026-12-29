@@ -75,7 +75,8 @@ async function viewMotos(el) {
   let RS = {};
   try {
     if (!S._mres || Date.now() - S._mresT > 60000) {
-      const { data } = await SB.rpc("motos_resumen");
+      const { data, error } = await SB.rpc("motos_resumen");
+      if (error) throw error;
       S._mres = {};
       for (const x of data || []) S._mres[x.placa] = x;
       S._mresT = Date.now();
@@ -103,7 +104,10 @@ async function viewMotos(el) {
     try {
       if (!S._mpriv || Date.now() - S._mprivT > 60000) {
         const rws = await fetchAll(() =>
-          SB.from("records").select("id,ref,data").eq("module", "motos_priv"),
+          SB.from("records")
+            .select("id,ref,data")
+            .eq("module", "motos_priv")
+            .order("id"),
         );
         S._mpriv = {};
         for (const x of rws || []) S._mpriv[x.ref] = x;

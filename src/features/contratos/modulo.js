@@ -1,7 +1,7 @@
+import { subirOAvisar } from "../../core/attachments.js";
 import { T } from "../../core/i18n.js";
 import { ic } from "../../core/icons.js";
 import { MODS } from "../../core/registro.js";
-import { SB } from "../../core/supabase.js";
 import { esc, iso, mIn, moneyFmt, num, r2 } from "../../core/utils.js";
 import { MODLIST } from "../usuarios/index.js";
 
@@ -274,11 +274,7 @@ async function ctUpload(id, sub, files) {
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .replace(/[^\w.\-]+/g, "_");
-    await SB.storage
-      .from("adjuntos")
-      .upload(`contratos/${id}/${Date.now()}_${sub}_${safe}`, f, {
-        upsert: false,
-      });
+    await subirOAvisar(`contratos/${id}/${Date.now()}_${sub}_${safe}`, f);
   }
 }
 

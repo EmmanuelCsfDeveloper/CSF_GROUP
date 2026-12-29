@@ -1,3 +1,4 @@
+import { SS } from "../../core/storage.js";
 import { render } from "../../app/shell.js";
 import { load, staffName } from "../../core/data.js";
 import { T, tr } from "../../core/i18n.js";
@@ -5,7 +6,7 @@ import { ic } from "../../core/icons.js";
 import { MODS } from "../../core/registro.js";
 import { S } from "../../core/state.js";
 import { SB } from "../../core/supabase.js";
-import { $, $$, esc, fdl, fdt, toast } from "../../core/utils.js";
+import { $, $$, esc, fdl, fdt, toast, unaVez } from "../../core/utils.js";
 import { subHtml } from "../../ui/form.js";
 import { closeDrawer } from "../../ui/modal.js";
 
@@ -53,7 +54,7 @@ async function taskAckCheck(force) {
     });
     const block = pend.filter((r) => ROLE_RANK(r.data.asignadaPor.role) > myR);
     if (block.length) return showTaskBlock(block, true);
-    const soft = pend.filter((r) => !sessionStorage.getItem("tkseen:" + r.id));
+    const soft = pend.filter((r) => !SS.getItem("tkseen:" + r.id));
     if (soft.length) showTaskBlock(soft, false);
   } catch (e) {
     console.warn(e);
@@ -121,7 +122,7 @@ function showTaskBlock(list, blocking) {
       return;
     }
     if (e.target.closest("[data-later]")) {
-      list.forEach((r) => sessionStorage.setItem("tkseen:" + r.id, "1"));
+      list.forEach((r) => SS.setItem("tkseen:" + r.id, "1"));
       ov.remove();
     }
   });
@@ -298,11 +299,11 @@ function installTareasConfirmacion() {
       el.appendChild(box);
       const b = $("[data-ack]", box);
       if (b)
-        b.onclick = async () => {
+        b.onclick = unaVez(async () => {
           await taskAck(rec);
           closeDrawer();
           render();
-        };
+        });
     };
     // la columna de grupo debe venir prellenada al editar
     const of = M.fields.find((x) => x.k === "grupo");

@@ -6,7 +6,7 @@ import { ic } from "../../core/icons.js";
 import { isSuper, lvl } from "../../core/permissions.js";
 import { S } from "../../core/state.js";
 import { SB } from "../../core/supabase.js";
-import { $, errMsg, esc, fd, money, toast } from "../../core/utils.js";
+import { $, errMsg, esc, fd, money, toast, unaVez } from "../../core/utils.js";
 import { modal } from "../../ui/modal.js";
 
 /* ===================== DEPÓSITOS: eliminar por completo (solo super) ===================== */
@@ -38,7 +38,7 @@ async function depEliminar(r) {
   cf.oninput = () => {
     go.disabled = cf.value.trim().toUpperCase() !== "ELIMINAR";
   };
-  go.onclick = async () => {
+  go.onclick = unaVez(async () => {
     go.disabled = true;
     go.textContent = T("Eliminando…", "Deleting…");
     const errs = [];
@@ -86,7 +86,7 @@ async function depEliminar(r) {
       errs.length ? 1 : 0,
     );
     render();
-  };
+  });
 }
 
 export { depEliminar };

@@ -17,6 +17,7 @@ import {
   num,
   plateH,
   toast,
+  unaVez,
 } from "../../core/utils.js";
 import { rmTot, setRmIngMoto, setViewRepMotos, viewRepMotos } from "./motos.js";
 import { openForm } from "../../ui/form.js";
@@ -198,7 +199,7 @@ async function rmCalidadModal() {
   });
   const fb = $("[data-fixpl]", m);
   if (fb)
-    fb.onclick = async () => {
+    fb.onclick = unaVez(async () => {
       if (
         !(await confirmBox(
           T(
@@ -231,7 +232,7 @@ async function rmCalidadModal() {
       RM_FIX = null;
       toast(`${n} ${T("placas corregidas", "plates fixed")}`);
       render();
-    };
+    });
 }
 
 /* Efectos de carga (ver src/app/bootstrap.js: el orden importa). */

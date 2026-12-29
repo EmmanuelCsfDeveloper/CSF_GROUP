@@ -5,7 +5,16 @@ import { ic } from "../../core/icons.js";
 import { lvl } from "../../core/permissions.js";
 import { MODS } from "../../core/registro.js";
 import { S } from "../../core/state.js";
-import { $, errMsg, mIn, money, num, toast, today } from "../../core/utils.js";
+import {
+  $,
+  errMsg,
+  mIn,
+  money,
+  num,
+  toast,
+  today,
+  unaVez,
+} from "../../core/utils.js";
 import { planHtml } from "../../domain/estados.js";
 import { TOL, dueBadge, nextDue, sumL } from "../../domain/pagos.js";
 import { mCobro } from "./datos.js";
@@ -189,7 +198,7 @@ function installMultasAcuerdosPago() {
         b.style.margin = "-4px 0 14px";
         b.innerHTML = `<button class="btn pri" data-abono>${ic("plus", 15)} ${T("Registrar abono", "Record payment")}</button>`;
         box.after(b);
-        $("[data-abono]", b).onclick = async () => {
+        $("[data-abono]", b).onclick = unaVez(async () => {
           const nx = nextDue(d, mCobro(d));
           const r = await rcPrompt(
             T("Registrar abono · ", "Record payment · ") +
@@ -240,7 +249,7 @@ function installMultasAcuerdosPago() {
           } catch (e) {
             toast(errMsg(e), 1);
           }
-        };
+        });
       }
     };
   })();

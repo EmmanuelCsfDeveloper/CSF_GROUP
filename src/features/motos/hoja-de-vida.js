@@ -34,6 +34,7 @@ import {
   sedeN,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { EST_COL } from "../../domain/constantes.js";
 import {
@@ -60,10 +61,18 @@ async function motoHistory(placa) {
   const P = plateN(placa);
   const q = async (m) => {
     if (lvl(m) < 1) return [];
-    const { data } = await SB.from("records")
+    const { data, error } = await SB.from("records")
       .select("*")
       .eq("module", m)
       .eq("ref", P);
+    if (error)
+      toast(
+        T(
+          "La hoja de vida está incompleta; ciérrala y vuelve a abrirla: ",
+          "The service record is incomplete; close and reopen it: ",
+        ) + errMsg(error),
+        1,
+      );
     return data || [];
   };
   const [g, hv, tl, ct, mu, da] = await Promise.all([
@@ -340,7 +349,7 @@ async function motoProfile(rec) {
       }</div>`;
       const ab = $("[data-addn]", body);
       if (ab)
-        ab.onclick = async () => {
+        ab.onclick = unaVez(async () => {
           const t2 = $("[data-nt]", body).value.trim();
           if (!t2) return;
           d.notas = (d.notas || []).concat({
@@ -355,7 +364,7 @@ async function motoProfile(rec) {
           } catch (e) {
             toast(errMsg(e), 1);
           }
-        };
+        });
       return;
     }
     body.innerHTML = '<div class="spin"></div>';
@@ -466,7 +475,7 @@ async function motoProfile(rec) {
     };
   const db = $("[data-del]", dr);
   if (db)
-    db.onclick = async () => {
+    db.onclick = unaVez(async () => {
       if (
         !(await confirmBox(
           T(
@@ -480,7 +489,7 @@ async function motoProfile(rec) {
       await loadMotos(true);
       closeDrawer();
       render();
-    };
+    });
 }
 
 function kvVenta(v) {

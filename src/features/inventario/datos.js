@@ -74,9 +74,11 @@ async function invLoad(force) {
   if (S.inv && !S.inv.stale && !force) return S.inv;
   const [p, st, co] = await Promise.all([
     fetchAll(() => SB.from("products").select("*").order("id")),
-    fetchAll(() => SB.from("stock_delta").select("*")),
+    fetchAll(() =>
+      SB.from("stock_delta").select("*").order("product_id").order("loc"),
+    ),
     can("viewCost")
-      ? fetchAll(() => SB.from("costs").select("*"))
+      ? fetchAll(() => SB.from("costs").select("*").order("product_id"))
       : Promise.resolve([]),
   ]);
   const inv = {
@@ -323,7 +325,10 @@ async function gastoSideEffects(row, prev, d) {
     }
   }
   if (changed) {
-    await saveRec("gastos", row, d, row.sede, row.ref);
+    /* Aquí quedan enlazados los movimientos de inventario: sin esto, al editar el gasto se
+       registrarían otra vez. Es una actualización, así que repetirla no duplica nada. */
+    const enlazar = () => saveRec("gastos", row, d, row.sede, row.ref);
+    await enlazar().catch(enlazar);
     if (S.inv) S.inv.stale = true;
   }
 }

@@ -2,7 +2,16 @@ import { saveCfg } from "../../core/data.js";
 import { T } from "../../core/i18n.js";
 import { ic } from "../../core/icons.js";
 import { S } from "../../core/state.js";
-import { $, $$, DOWL, errMsg, esc, sedeN, toast } from "../../core/utils.js";
+import {
+  $,
+  $$,
+  DOWL,
+  errMsg,
+  esc,
+  sedeN,
+  toast,
+  unaVez,
+} from "../../core/utils.js";
 import { computeAlerts } from "../alertas/index.js";
 
 /* ================= CONFIG ================= */
@@ -20,7 +29,7 @@ function viewConfig(el) {
   };
   el.innerHTML = `<div class="page-h"><div><p>${T("Parámetros generales del sistema.", "General system settings.")}</p></div><button class="btn pri" data-save>${ic("check", 16)} ${T("Guardar configuración", "Save settings")}</button></div>${pyp("MED")}${pyp("BOG")}
   <div class="card pad"><h3>${T("Impuesto vehicular", "Vehicle tax")}</h3><p class="small muted">${T("Fecha límite general por sede (se usa cuando la moto no tiene fecha propia). La alerta sale 8 días antes si el impuesto del año no está marcado como pagado.", "General deadline per location (used when a bike has no specific date). Alert shows 8 days ahead if this year’s tax is not marked as paid.")}</p><div class="form"><div class="f w3"><label>Medellín</label><input type="date" data-imp="MED" value="${esc(c.impVence.MED || "")}"></div><div class="f w3"><label>Bogotá</label><input type="date" data-imp="BOG" value="${esc(c.impVence.BOG || "")}"></div></div></div>`;
-  $("[data-save]", el).onclick = async () => {
+  $("[data-save]", el).onclick = unaVez(async () => {
     for (const f of $$("[data-pyp]", el)) {
       const s = f.dataset.pyp;
       const days = {};
@@ -39,13 +48,15 @@ function viewConfig(el) {
     }
     $$("[data-imp]", el).forEach((i) => (c.impVence[i.dataset.imp] = i.value));
     try {
+      /* S.cfg pudo reemplazarse por un cambio en vivo mientras se editaba */
+      S.cfg = Object.assign({}, S.cfg, { pyp: c.pyp, impVence: c.impVence });
       await saveCfg();
       toast(T("Configuración guardada", "Settings saved"));
       computeAlerts();
     } catch (e) {
       toast(errMsg(e), 1);
     }
-  };
+  });
 }
 
 export { viewConfig };

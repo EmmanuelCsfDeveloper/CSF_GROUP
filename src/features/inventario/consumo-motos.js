@@ -15,6 +15,7 @@ import {
   sedeN,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { invLoad, invProd, invStock } from "./datos.js";
 import { motoProfile } from "../motos/hoja-de-vida.js";
@@ -73,7 +74,7 @@ async function invConsumeForMoto(rec) {
       if (x) $(".cb-in", tr).value = x[1];
     });
   };
-  $("[data-ok]", m).onclick = async () => {
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const fecha = $("[data-fecha]", m).value;
     if (!fecha)
       return toast(
@@ -171,7 +172,7 @@ async function invConsumeForMoto(rec) {
       closeDrawer();
       motoProfile(rec);
     } else btn.disabled = false;
-  };
+  });
   setTimeout(() => {
     const f = $("[data-lines] .cb-in", m);
     if (f) f.focus();

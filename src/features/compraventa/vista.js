@@ -34,6 +34,7 @@ import {
   sedeN,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { dueBadge, statusPill, sumL } from "../../domain/pagos.js";
 import { cvGestion, cvLead, cvPrecio, cvReceipt, cvSell } from "./gestion.js";
@@ -423,7 +424,7 @@ async function cvFicha(id) {
     };
   const db = $("[data-del]", dr);
   if (db)
-    db.onclick = async () => {
+    db.onclick = unaVez(async () => {
       if (
         !(await confirmBox(
           T(
@@ -443,7 +444,7 @@ async function cvFicha(id) {
       } catch (err) {
         toast(errMsg(err), 1);
       }
-    };
+    });
 }
 
 export { viewCompraventa, cvSave, cvFicha };

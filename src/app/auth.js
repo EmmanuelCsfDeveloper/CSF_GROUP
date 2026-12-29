@@ -4,7 +4,7 @@ import { loadCfg, loadMotos, loadStaff } from "../core/data.js";
 import { T } from "../core/i18n.js";
 import { myLoc } from "../core/permissions.js";
 import { S } from "../core/state.js";
-import { LS } from "../core/storage.js";
+import { LS, SS } from "../core/storage.js";
 import { SB } from "../core/supabase.js";
 import { $, $$, errMsg, toast } from "../core/utils.js";
 import {
@@ -45,10 +45,27 @@ async function forcePassword() {
   });
 }
 
-let _booted = false;
+let _booted = false,
+  _saliendo = false;
+
+/* Terminar la sesión recarga la página: así no quedan en memoria datos del usuario anterior ni
+   procesos a medias que sigan usándolo. */
+function terminarSesion(aviso) {
+  if (_saliendo) return;
+  _saliendo = true;
+  if (aviso) SS.setItem("csf_aviso", aviso);
+  history.replaceState(null, "", location.pathname);
+  location.reload();
+}
+
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function boot() {
-  const { data, error } = await SB.rpc("whoami");
+  let { data, error } = await SB.rpc("whoami");
+  for (let i = 1; error && !error.code && i < 3; i++) {
+    await pausa(800 * i);
+    ({ data, error } = await SB.rpc("whoami"));
+  }
   if (error) {
     showLogin(errMsg(error));
     return;
@@ -80,7 +97,7 @@ async function boot() {
     }, 60000);
     window.addEventListener("hashchange", () => {
       closeDrawer();
-      $$(".ov").forEach((o) => o.remove());
+      $$(".ov").forEach((o) => (o.close ? o.close() : o.remove()));
       render();
     });
   }
@@ -126,14 +143,18 @@ function installAppAuth() {
     }
   };
 
+  let _pidioSalir = false;
   $("#logout").onclick = async () => {
-    await SB.auth.signOut();
-    S.me = null;
-    S.cache = {};
-    S.inv = null;
-    S.motos = [];
-    location.hash = "";
-    showLogin();
+    _pidioSalir = true;
+    let error;
+    try {
+      ({ error } = await SB.auth.signOut());
+    } catch (e) {
+      error = e;
+    }
+    /* Sin conexión la sesión seguiría guardada en este equipo */
+    if (error) LS.removeItem("csf-grupo-auth");
+    terminarSesion();
   };
 
   $("#ham").onclick = () => document.body.classList.toggle("nav-open");
@@ -157,7 +178,8 @@ function installAppAuth() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       const ov = $$(".ov").pop();
-      if (ov && !ov.querySelector("[data-p1]")) ov.remove();
+      if (ov && !ov.querySelector("[data-p1]"))
+        ov.close ? ov.close() : ov.remove();
       else if ($(".drawer")) closeDrawer();
     }
   });
@@ -186,15 +208,24 @@ function installAppAuth() {
     .getSession()
     .then(({ data }) => {
       if (data && data.session) boot().catch((e) => showLogin(errMsg(e)));
-      else showLogin();
+      else {
+        const aviso = SS.getItem("csf_aviso");
+        SS.removeItem("csf_aviso");
+        showLogin(aviso);
+      }
     })
     .catch(() => showLogin());
 
   SB.auth.onAuthStateChange((ev) => {
-    if (ev === "SIGNED_OUT" && S.me) {
-      S.me = null;
-      showLogin();
-    }
+    if (ev === "SIGNED_OUT" && S.me)
+      terminarSesion(
+        _pidioSalir
+          ? ""
+          : T(
+              "Tu sesión terminó. Ingresa de nuevo.",
+              "Your session ended. Sign in again.",
+            ),
+      );
   });
 }
 

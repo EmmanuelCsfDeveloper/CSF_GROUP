@@ -99,6 +99,7 @@ import { installClientesPorEmpresa } from "../features/clientes/por-empresa.js";
 import { installIngresosImportador } from "../features/ingresos/importador.js";
 import { installIngresosConciliacionBold } from "../features/ingresos/conciliacion-bold.js";
 import { installIngresosVentasUsd } from "../features/ingresos/ventas-usd.js";
+import { installAppErroresGlobales } from "./errores-globales.js";
 
 const INSTALADORES = [
   installUiMultiSelect,
@@ -197,6 +198,7 @@ const INSTALADORES = [
   installIngresosImportador,
   installIngresosConciliacionBold,
   installIngresosVentasUsd,
+  installAppErroresGlobales,
 ];
 
 export function bootstrap() {

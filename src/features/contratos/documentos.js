@@ -1,8 +1,7 @@
-import { listFiles } from "../../core/attachments.js";
+import { listFiles, subirOAvisar } from "../../core/attachments.js";
 import { load, saveRec } from "../../core/data.js";
 import { T } from "../../core/i18n.js";
 import { MODS } from "../../core/registro.js";
-import { SB } from "../../core/supabase.js";
 import { cliDoc, cliFind } from "../clientes/modulo.js";
 import { ctDT, ctTot } from "./modulo.js";
 import { MODLIST } from "../usuarios/index.js";
@@ -114,11 +113,10 @@ async function cliUploadDocs(cli, files) {
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .replace(/[^\w.\-]+/g, "_");
-    await SB.storage
-      .from("adjuntos")
-      .upload(`clientes/${cli.id}/${Date.now()}_doc-${tag}_${safe}`, f, {
-        upsert: false,
-      });
+    await subirOAvisar(
+      `clientes/${cli.id}/${Date.now()}_doc-${tag}_${safe}`,
+      f,
+    );
   }
 }
 

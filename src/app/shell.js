@@ -31,6 +31,27 @@ function buildNav() {
   $("#nav").innerHTML = h;
 }
 
+let _vista = "";
+
+/* Una sección que no se pudo cargar no debe parecer una sección sin datos. */
+function avisoCarga(v, mods) {
+  if (!mods.some((m) => S.loadErr[m]) || $("[data-carga-err]", v)) return;
+  const b = document.createElement("div");
+  b.className = "notice red";
+  b.dataset.cargaErr = 1;
+  b.innerHTML = `${ic("alert")}<div>${T("No se pudo cargar toda la información de esta sección; lo que ves puede estar incompleto.", "Some information could not be loaded; what you see may be incomplete.")} <button class="btn sm">${T("Reintentar", "Retry")}</button></div>`;
+  $("button", b).onclick = (e) => {
+    e.stopPropagation();
+    for (const m of mods)
+      if (S.loadErr[m]) {
+        delete S.loadErr[m];
+        delete S.cache[m];
+      }
+    render();
+  };
+  v.prepend(b);
+}
+
 async function render() {
   if (!S.me) return;
   let key = (location.hash || "").replace("#", "").split("?")[0];
@@ -48,12 +69,23 @@ async function render() {
   document.title = "CSF Grupo · " + L(r.t);
   $$("#nav a").forEach((a) => a.classList.toggle("on", a.dataset.r === key));
   document.body.classList.remove("nav-open");
-  const v = $("#view");
+  let v = $("#view");
+  /* Cada sección pinta en su propio contenedor: si una lenta termina después de cambiar de
+     sección, escribe en el suyo (ya retirado) y no encima de la actual. */
+  if (_vista !== key) {
+    const n = v.cloneNode(false);
+    n.innerHTML = '<div class="spin"></div>';
+    v.replaceWith(n);
+    v = n;
+    _vista = key;
+  }
   v.onclick = null;
   v.onchange = null;
   try {
     await r.fn(v);
+    avisoCarga(v, r.mods || []);
   } catch (e) {
+    if (!v.isConnected) return;
     console.error(e);
     v.innerHTML = `<div class="notice red">${ic("alert")}<div>${esc(errMsg(e))}</div></div>`;
   }

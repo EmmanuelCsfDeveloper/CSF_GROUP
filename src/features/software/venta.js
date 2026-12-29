@@ -17,6 +17,7 @@ import {
   r2,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { rcPrompt } from "../revcore/datos.js";
 import { swAll, swCanCost, swItem, swMov } from "./datos.js";
@@ -107,7 +108,7 @@ async function swVenta(rec) {
     }
   });
   setTimeout(calc, 50);
-  $("[data-ok]", m).onclick = async () => {
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const c = calc();
     if (!g("cliente"))
       return toast(T("Indica el cliente", "Enter customer"), 1);
@@ -177,7 +178,7 @@ async function swVenta(rec) {
     } catch (err) {
       toast(errMsg(err), 1);
     }
-  };
+  });
 }
 
 function swRecibo(r) {

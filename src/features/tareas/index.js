@@ -20,6 +20,7 @@ import {
   pd,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { motoProfile } from "../motos/hoja-de-vida.js";
 import { showDetail } from "../../ui/detail.js";
@@ -334,11 +335,11 @@ function installTareas() {
     ],
     detail: (rec, el) => {
       el.innerHTML = `<div class="sec"><button class="btn dark" data-dn>${ic("check", 16)} ${T("Marcar / desmarcar hecha hoy", "Toggle done today")}</button></div>`;
-      $("[data-dn]", el).onclick = async () => {
+      $("[data-dn]", el).onclick = unaVez(async () => {
         await toggleDone(rec, today());
         closeDrawer();
         render();
-      };
+      });
     },
   };
 }

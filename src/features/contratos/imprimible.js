@@ -18,6 +18,7 @@ import {
   num,
   sedeN,
   toast,
+  unaVez,
 } from "../../core/utils.js";
 import { CT_CHK, CT_CHKT, CT_EMP, CT_TERMINOS, ctTot } from "./modulo.js";
 import { modal } from "../../ui/modal.js";
@@ -157,7 +158,7 @@ async function ctEliminar(r) {
   cf.oninput = () => {
     go.disabled = cf.value.trim().toUpperCase() !== "ELIMINAR";
   };
-  go.onclick = async () => {
+  go.onclick = unaVez(async () => {
     go.disabled = true;
     go.textContent = T("Eliminando…", "Deleting…");
     const errs = [];
@@ -229,7 +230,7 @@ async function ctEliminar(r) {
       errs.length ? 1 : 0,
     );
     render();
-  };
+  });
 }
 
 export { ctImprimir, ctEliminar };

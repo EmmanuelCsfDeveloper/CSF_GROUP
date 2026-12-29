@@ -1,4 +1,4 @@
-import { load, loadMotos, saveRec } from "../../core/data.js";
+import { load, loadMotos, saveRec, loadOrThrow } from "../../core/data.js";
 import { L, T } from "../../core/i18n.js";
 import { ic } from "../../core/icons.js";
 import { isSuper } from "../../core/permissions.js";
@@ -207,7 +207,7 @@ async function viewImportar(el) {
         const rows = all[mod];
         if (!rows || !rows.length) continue;
         if (mod === "impuestos") {
-          const ms = await load("motos", true);
+          const ms = await loadOrThrow("motos");
           let n = 0;
           for (const x of rows) {
             const r = ms.find((m) => m.data.placa === x.ref);
@@ -245,7 +245,7 @@ async function viewImportar(el) {
               `<span class="muted">${miss.length} ${T("registros de hoja de vida sin moto en inventario (se importan igual).", "service records without a bike in inventory (imported anyway).")}</span>`,
             );
         }
-        const exist = await load(mod, true);
+        const exist = await loadOrThrow(mod);
         const keyF = DEDUP[mod];
         const have = new Set(exist.map((r) => keyF(r.data)));
         const fresh = [];

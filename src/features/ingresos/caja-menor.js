@@ -182,7 +182,15 @@ function installIngresosCajaMenor() {
       if (link) {
         try {
           await _del("caja", link);
-        } catch (_) {}
+        } catch (e) {
+          toast(
+            T(
+              "El ingreso se eliminó, pero su movimiento de caja menor no; elimínalo en Cajas menores: ",
+              "Income deleted, but its petty cash entry was not; delete it there: ",
+            ) + errMsg(e),
+            1,
+          );
+        }
       }
       return res;
     });

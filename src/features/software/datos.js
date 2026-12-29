@@ -15,6 +15,7 @@ import {
   norm,
   num,
   toast,
+  unaVez,
 } from "../../core/utils.js";
 import { MODLIST } from "../usuarios/index.js";
 import { CB_SRC } from "../../ui/combo.js";
@@ -129,7 +130,7 @@ async function swItemForm(rec, cb) {
   m.addEventListener("input", (e) => {
     if (e.target.matches("[data-money]")) moneyFmt(e.target, e);
   });
-  $("[data-ok]", m).onclick = async () => {
+  $("[data-ok]", m).onclick = unaVez(async () => {
     if (!g("nombre")) return toast(T("Escribe el nombre", "Enter the name"), 1);
     const nd = Object.assign({}, d, {
       kind: "item",
@@ -162,7 +163,7 @@ async function swItemForm(rec, cb) {
     } catch (err) {
       toast(errMsg(err), 1);
     }
-  };
+  });
 }
 
 /* Efectos de carga (ver src/app/bootstrap.js: el orden importa). */

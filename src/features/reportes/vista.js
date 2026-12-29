@@ -24,6 +24,7 @@ import {
   plateH,
   sedeN,
   toast,
+  unaVez,
 } from "../../core/utils.js";
 import { festivosCO } from "../../domain/festivos.js";
 import { WD7 } from "../ingresos/analisis-semanal.js";
@@ -640,7 +641,7 @@ function finAjForm(rec, done) {
       moneyFmt(e.target, e);
     }
   });
-  $("[data-ok]", m).onclick = async () => {
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const g = (k) => $(`[data-a="${k}"]`, m).value;
     const nd = {
       ym: g("ym"),
@@ -663,7 +664,7 @@ function finAjForm(rec, done) {
     } catch (err) {
       toast(errMsg(err), 1);
     }
-  };
+  });
 }
 
 async function finNomForm(done) {
@@ -690,7 +691,7 @@ async function finNomForm(done) {
       moneyFmt(e.target, e);
     }
   });
-  $("[data-ok]", m).onclick = async () => {
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const ym = $('[data-n="ym"]', m).value,
       nota = $('[data-n="nota"]', m).value;
     const ex = S.cache.fin_ajuste || [];
@@ -733,7 +734,7 @@ async function finNomForm(done) {
     m.remove();
     if (n) toast(T("Nómina registrada", "Payroll recorded"));
     done();
-  };
+  });
 }
 
 /* Efectos de carga (ver src/app/bootstrap.js: el orden importa). */

@@ -15,10 +15,11 @@ function installAppConflictosEdicion() {
     setSaveRec(async (mod, rec, data, sede, ref) => {
       if (rec && rec.id && rec.updated_at && !saveRec._skip) {
         try {
-          const { data: cur } = await SB.from("records")
+          const { data: cur, error } = await SB.from("records")
             .select("updated_at,updated_by,data")
             .eq("id", rec.id)
             .maybeSingle();
+          if (error) throw error;
           if (!cur) {
             throw Object.assign(
               new Error(

@@ -34,6 +34,7 @@ import {
   sedeN,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { CT_COLR, ctL2 } from "./documentos.js";
 import { ctFicha } from "./ficha.js";
@@ -138,7 +139,8 @@ async function ctCambiarMoto(r) {
     if (e.target.matches("[data-money]")) moneyFmt(e.target, e);
   });
   const g = (k) => ($(`[data-c="${k}"]`, m) || {}).value || "";
-  $("[data-ok]", m).onclick = async () => {
+  let nuevaRes = null;
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const pl = plateN(g("placa"));
     const mo = motoBy(pl);
     if (!mo) return toast(T("Elige la nueva moto", "Pick the new bike"), 1);
@@ -232,9 +234,9 @@ async function ctCambiarMoto(r) {
           rr.ref,
         );
       }
-      const nr = await saveRec(
+      const nr = (nuevaRes = await saveRec(
         "reservas",
-        null,
+        nuevaRes,
         {
           cliente: d.cliente,
           doc: d.doc,
@@ -261,7 +263,7 @@ async function ctCambiarMoto(r) {
         },
         mo.sede,
         pl,
-      );
+      ));
       const r2 = (S.cache.contratos || []).find((x) => x.id === r.id);
       await saveRec(
         "contratos",
@@ -288,7 +290,7 @@ async function ctCambiarMoto(r) {
     } catch (err) {
       toast(errMsg(err), 1);
     }
-  };
+  });
 }
 
 async function ctEditar(r) {

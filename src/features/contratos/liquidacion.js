@@ -15,6 +15,7 @@ import {
   num,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { ctFicha } from "./ficha.js";
 import { CT_COMB, ctDT, ctTot } from "./modulo.js";
@@ -103,7 +104,8 @@ async function ctLiquidar(id) {
       `<div class="kc" style="display:flex;gap:18px;justify-content:flex-end;flex-wrap:wrap"><span>${T("Total", "Total")} <b>${money(t.total)}</b></span><span>${T("Pagado", "Paid")} <b style="color:var(--green)">${money(t.pag)}</b></span><span>${T("Saldo al cerrar", "Balance")} <b class="${t.saldo > 0.5 ? "r" : ""}">${money(t.saldo)}</b></span></div>`;
   };
   upd();
-  $("[data-ok]", m).onclick = async () => {
+  let danoHecho = null;
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const btn = $("[data-ok]", m);
     btn.disabled = true;
     try {
@@ -165,13 +167,21 @@ async function ctLiquidar(id) {
             }),
             dp.sede,
             dp.ref,
-          ).catch(() => {});
+          ).catch((e) =>
+            toast(
+              T(
+                "El depósito no se actualizó; corrígelo en Depósitos: ",
+                "The deposit was not updated; fix it in Deposits: ",
+              ) + errMsg(e),
+              1,
+            ),
+          );
       }
       const cv = dn.filter((x) => num(x.valor));
       if (cv.length) {
         const dr = await saveRec(
           "danos",
-          null,
+          danoHecho,
           {
             responsable: d.cliente,
             tipoResp: "Cliente / arrendatario",
@@ -194,8 +204,11 @@ async function ctLiquidar(id) {
           },
           r.sede,
           d.placa,
-        ).catch(() => null);
-        if (dr) nd.danoId = dr.id;
+        ).catch((e) => {
+          toast(errMsg(e), 1);
+          return null;
+        });
+        if (dr) nd.danoId = (danoHecho = dr).id;
       }
       await saveRec("contratos", r, nd, r.sede, r.ref);
       m.remove();
@@ -214,7 +227,7 @@ async function ctLiquidar(id) {
       btn.disabled = false;
       toast(errMsg(err), 1);
     }
-  };
+  });
 }
 
 export { ctLiquidar };

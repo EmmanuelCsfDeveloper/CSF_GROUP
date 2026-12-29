@@ -13,6 +13,7 @@ import {
   invProd,
   invProdOpts,
   reconcileLines,
+  voidMv,
 } from "../inventario/datos.js";
 import { confirmBox } from "../../ui/modal.js";
 
@@ -165,7 +166,7 @@ function installTallerModulo() {
       },
       { k: "estadoFinal", l: ["Estado", "Status"], t: "tr" },
     ],
-    beforeSave: async (d, rec, { sede }) => {
+    beforeSave: async (d, rec, { sede, modal }) => {
       if (rec && canEditLocked()) {
         await reconcileLines(rec.data.repuestos, d.repuestos, {
           sedeChanged: rec.sede !== sede || rec.data.placa !== d.placa,
@@ -176,6 +177,36 @@ function installTallerModulo() {
       }
       const lines = d.repuestos || [];
       const m = motoBy(d.placa);
+      /* Los repuestos se descuentan antes de guardar el servicio. Si algo falla (por ejemplo, el
+         segundo no tiene existencia), lo ya descontado se devuelve; y si no se pudo devolver, se
+         reutiliza al reintentar. Así nunca se descuenta dos veces. */
+      const hechos = modal ? (modal._mvHechos = modal._mvHechos || []) : [];
+      const devolver = async (hs) => {
+        for (const h of hs) {
+          try {
+            await voidMv(
+              h.id,
+              T("Servicio de taller no guardado", "Shop service not saved"),
+            );
+            hechos.splice(hechos.indexOf(h), 1);
+          } catch (e) {
+            console.warn(e);
+          }
+        }
+      };
+      if (modal) modal._deshacer = () => devolver(hechos.slice());
+      const clave = (ln) =>
+        JSON.stringify([ln.prod, num(ln.qty), sede, d.placa]);
+      const sobran = hechos.slice();
+      for (const ln of lines) {
+        if (ln._lock || !ln.prod || !num(ln.qty)) continue;
+        const i = sobran.findIndex((h) => h.clave === clave(ln));
+        if (i < 0) continue;
+        ln.mv = sobran.splice(i, 1)[0].id;
+        ln._lock = true;
+        ln.desc = invProd(ln.prod)?.desc || "";
+      }
+      await devolver(sobran);
       for (const ln of lines) {
         if (ln._lock || !ln.prod || !num(ln.qty)) continue;
         const { data: mv, error } = await SB.from("movements")
@@ -194,7 +225,12 @@ function installTallerModulo() {
           })
           .select()
           .single();
-        if (error) throw errMsg(error) + " · " + (invProd(ln.prod)?.desc || "");
+        if (error) {
+          await devolver(hechos.slice());
+          if (S.inv) S.inv.stale = true;
+          throw errMsg(error) + " · " + (invProd(ln.prod)?.desc || "");
+        }
+        hechos.push({ id: mv.id, clave: clave(ln) });
         ln.mv = mv.id;
         ln._lock = true;
         ln.desc = invProd(ln.prod)?.desc || "";

@@ -21,6 +21,7 @@ import {
   r2,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { CLI_MAP, clientSync } from "../clientes/modulo.js";
 import { gEmpInfo } from "../gastos/por-empresa.js";
@@ -1070,7 +1071,7 @@ async function ingImport(emp) {
       }
     }
   });
-  GO.onclick = async () => {
+  GO.onclick = unaVez(async () => {
     const sel = st.rows.filter(
       (r) =>
         !r.err.length &&
@@ -1165,7 +1166,7 @@ async function ingImport(emp) {
       m.remove();
       render();
     };
-  };
+  });
   draw();
 }
 

@@ -15,6 +15,7 @@ import {
   r2,
   sedeN,
   toast,
+  unaVez,
 } from "../../core/utils.js";
 import { ingBoldDesc, ingBoldParts, ingNeto } from "./bold-software.js";
 import { modal } from "../../ui/modal.js";
@@ -34,7 +35,7 @@ function ingBulk(sel, cons, done) {
       foot: `<button class="btn" data-x>${T("Cancelar", "Cancel")}</button><button class="btn pri" data-ok>${ic("check", 16)} ${T("Aplicar a", "Apply to")} ${sel.length}</button>`,
     },
   );
-  $("[data-ok]", m).onclick = async () => {
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const g = (k) => $(`[data-b="${k}"]`, m).value.trim();
     const ch = {};
     for (const k of ["concepto", "pago", "vendedor", "fecha"])
@@ -69,7 +70,7 @@ function ingBulk(sel, cons, done) {
       !!er,
     );
     done && done();
-  };
+  });
 }
 
 function ingReport(rows, perLabel, g) {

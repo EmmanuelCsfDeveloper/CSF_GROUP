@@ -30,13 +30,18 @@ const RC_COL = {
 
 async function rcLoad(force) {
   await load("revcore", force);
-  S.rcPriv = {};
+  const priv = {};
   if (lvl("revcore_priv") >= 1) {
     const rows = await fetchAll(() =>
-      SB.from("records").select("id,ref,data").eq("module", "revcore_priv"),
+      SB.from("records")
+        .select("id,ref,data")
+        .eq("module", "revcore_priv")
+        .order("id"),
     );
-    for (const r of rows) S.rcPriv[r.ref] = r;
+    for (const r of rows) priv[r.ref] = r;
   }
+  /* Solo al final: si la consulta falla se conservan los costos que ya se conocían */
+  S.rcPriv = priv;
 }
 
 const rcArts = () =>

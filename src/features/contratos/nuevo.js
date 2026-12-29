@@ -1,3 +1,4 @@
+import { subirOAvisar } from "../../core/attachments.js";
 import { render } from "../../app/shell.js";
 import {
   load,
@@ -28,6 +29,7 @@ import {
   sedeN,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { cliFind } from "../clientes/modulo.js";
 import { cliDocs, cliEnsure, cliUploadDocs } from "./documentos.js";
@@ -315,7 +317,7 @@ async function ctNuevo(resId) {
   });
   upd();
   docsInfo();
-  $("[data-ok]", m).onclick = async () => {
+  $("[data-ok]", m).onclick = unaVez(async () => {
     for (let i = 0; i < 2; i++) {
       const v = valid(i);
       if (v) {
@@ -366,6 +368,7 @@ async function ctNuevo(resId) {
     const btn = $("[data-ok]", m);
     btn.disabled = true;
     btn.textContent = T("Guardando…", "Saving…");
+    let creado = null;
     try {
       let numero;
       try {
@@ -434,13 +437,13 @@ async function ctNuevo(resId) {
       };
       let row = await saveRec("contratos", null, d, mo.sede, pl);
       const id = row.id;
+      creado = row;
       const sb = await sig.blob();
       if (sb)
-        await SB.storage
-          .from("adjuntos")
-          .upload(`contratos/${id}/${Date.now()}_firma_cliente.png`, sb, {
-            upsert: false,
-          });
+        await subirOAvisar(
+          `contratos/${id}/${Date.now()}_firma_cliente.png`,
+          sb,
+        );
       const c2 = await cliEnsure(d).catch(() => null);
       if (c2) await cliUploadDocs(c2, Object.entries(docs)).catch(() => {});
       let resRow = null;
@@ -534,7 +537,16 @@ async function ctNuevo(resId) {
           },
           mo.sede,
           pl,
-        ).catch(() => null);
+        ).catch((e) => {
+          toast(
+            T(
+              "El contrato se creó, pero el depósito no quedó registrado en Depósitos: ",
+              "Contract created, but the deposit was not recorded: ",
+            ) + errMsg(e),
+            1,
+          );
+          return null;
+        });
         if (dep)
           upd2.deposito = Object.assign({}, d.deposito, {
             depositoId: dep.id,
@@ -575,11 +587,24 @@ async function ctNuevo(resId) {
       }
       setTimeout(() => ctFicha(id), 350);
     } catch (err) {
+      if (creado) {
+        /* Reintentar desde aquí crearía un segundo contrato con otro pago y otra ocupación */
+        m.remove();
+        toast(
+          T(
+            `El contrato ${creado.data.numero} SÍ quedó creado, pero no se completó todo. No lo hagas de nuevo: revisa en su ficha el pago, el depósito y la reserva. `,
+            `Contract ${creado.data.numero} WAS created, but some steps failed. Do not create it again; check payment, deposit and booking. `,
+          ) + errMsg(err),
+          1,
+        );
+        render();
+        return;
+      }
       btn.disabled = false;
       btn.textContent = T("Firmar y crear contrato", "Sign & create");
       toast(errMsg(err), 1);
     }
-  };
+  });
 }
 
 export { ctNuevo };

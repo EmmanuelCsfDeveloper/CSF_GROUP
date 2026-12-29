@@ -14,6 +14,7 @@ import {
   num,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { MULTA_MOTIVOS } from "../../domain/constantes.js";
 import { computeAlerts } from "../alertas/index.js";
@@ -42,7 +43,7 @@ function multaBulk(sel, preset, done) {
     size: "lg",
     foot: `<button class="btn" data-x>${T("Cancelar", "Cancel")}</button><button class="btn pri" data-ok>${ic("check", 16)} ${T("Aplicar a", "Apply to")} ${sel.length}</button>`,
   });
-  $("[data-ok]", m).onclick = async () => {
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const g = (k) => {
       const i = $(`[data-b="${k}"]`, m);
       return i.type === "checkbox" ? i.checked : i.value.trim();
@@ -104,7 +105,7 @@ function multaBulk(sel, preset, done) {
     );
     computeAlerts();
     done && done();
-  };
+  });
 }
 
 /* Efectos de carga (ver src/app/bootstrap.js: el orden importa). */
@@ -128,7 +129,7 @@ function installMultasGestion() {
     }</div></div>`;
     const b = $("[data-gm]", el);
     if (b)
-      b.onclick = async () => {
+      b.onclick = unaVez(async () => {
         const r = await rcPrompt(T("Registrar gestión", "Log activity"), [
           {
             k: "a",
@@ -172,7 +173,7 @@ function installMultasGestion() {
         } catch (e) {
           toast(errMsg(e), 1);
         }
-      };
+      });
   };
 
   MODS.multas.beforeSave = async (d, rec) => {

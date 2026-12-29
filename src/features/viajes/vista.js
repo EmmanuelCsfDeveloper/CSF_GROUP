@@ -26,6 +26,7 @@ import {
   num,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { statusPill, sumL } from "../../domain/pagos.js";
 import { GRUPO_EMP, VIAJE_CATS, VIAJE_COL } from "./modulo.js";
@@ -304,7 +305,9 @@ function viajeDistribuir(v, t, done) {
     }
   });
   sum();
-  $("[data-ok]", m).onclick = async () => {
+  /* Gastos ya cargados en un intento que falló a la mitad: al reintentar se actualizan */
+  const hechos = [];
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const s = sum();
     if (Math.abs(s - total) > 1)
       return toast(
@@ -328,11 +331,11 @@ function viajeDistribuir(v, t, done) {
     const btn = $("[data-ok]", m);
     btn.disabled = true;
     try {
-      for (const x of lines) {
+      for (const [i, x] of lines.entries()) {
         if (x.cargar && ["MED", "BOG"].includes(x.destino)) {
           const g = await saveRec(
             "gastos",
-            null,
+            hechos[i] || null,
             {
               fecha: x.fecha,
               proveedor: ("VIAJE · " + d.nombre).toUpperCase(),
@@ -347,6 +350,7 @@ function viajeDistribuir(v, t, done) {
             x.destino,
             null,
           );
+          hechos[i] = g;
           x.gastoId = g.id;
         }
       }
@@ -364,7 +368,7 @@ function viajeDistribuir(v, t, done) {
       btn.disabled = false;
       toast(errMsg(err), 1);
     }
-  };
+  });
 }
 
 /* Efectos de carga (ver src/app/bootstrap.js: el orden importa). */

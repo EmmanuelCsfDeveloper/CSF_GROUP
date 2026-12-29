@@ -16,6 +16,7 @@ import {
   plateN,
   sedeN,
   toast,
+  unaVez,
 } from "../../core/utils.js";
 import { moneyInp } from "../control/vista.js";
 import { pypDates } from "../motos/pico-y-placa.js";
@@ -140,7 +141,7 @@ function resKmModal(r) {
       m.remove();
       fin(null);
     };
-    $("[data-y]", m).onclick = async () => {
+    $("[data-y]", m).onclick = unaVez(async () => {
       const v = num(ki.value);
       if (!v || v <= 0) {
         toast(
@@ -178,7 +179,7 @@ function resKmModal(r) {
       const nota = $("[data-nota]", m).value.trim();
       m.remove();
       fin({ km: v, nota });
-    };
+    });
     ki.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();

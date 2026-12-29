@@ -3,7 +3,16 @@ import { L, T } from "../../core/i18n.js";
 import { ic } from "../../core/icons.js";
 import { SEDES } from "../../core/state.js";
 import { SB } from "../../core/supabase.js";
-import { $, $$, errMsg, esc, sedeN, toast, uid } from "../../core/utils.js";
+import {
+  $,
+  $$,
+  errMsg,
+  esc,
+  sedeN,
+  toast,
+  uid,
+  unaVez,
+} from "../../core/utils.js";
 import { GASTO_EMPRESAS } from "../gastos/por-empresa.js";
 import { modal } from "../../ui/modal.js";
 
@@ -221,7 +230,8 @@ function userForm(s, done) {
   $('[data-k="role"]', m).onchange = rh;
   $('[data-k="loc"]', m).addEventListener("change", rh);
   rh();
-  $("[data-ok]", m).onclick = async () => {
+  let creado = false;
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const g = (k) => $(`[data-k="${k}"]`, m).value.trim();
     const email = g("email").toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
@@ -251,8 +261,24 @@ function userForm(s, done) {
       mods,
       perms,
     };
+    if (isNew && !creado) {
+      const { data: ya, error: e0 } = await SB.from("staff")
+        .select("email")
+        .eq("email", email)
+        .maybeSingle();
+      if (e0) return toast(errMsg(e0), 1);
+      if (ya)
+        return toast(
+          T(
+            "Ya existe un usuario con ese correo. Edítalo desde la lista: crearlo de nuevo le borraría sus permisos.",
+            "A user with that email already exists. Edit it from the list.",
+          ),
+          1,
+        );
+    }
     const { error } = await SB.from("staff").upsert(row);
     if (error) return toast(errMsg(error), 1);
+    creado = true;
     const pw = $("[data-pw]", m).value.trim();
     if (pw) {
       const { error: e2 } = await SB.rpc("asignar_acceso", {
@@ -274,7 +300,7 @@ function userForm(s, done) {
         },
       );
     done && done();
-  };
+  });
 }
 
 export { ROLES, PERM_SEDE_MODS, MODLIST, INVPERMS, viewUsuarios, userForm };

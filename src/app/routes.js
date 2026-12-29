@@ -40,7 +40,7 @@ const LV = (mod, desc) => ({
       : "<div data-l></div>";
     const t = $("[data-l]", el);
     t.innerHTML = '<div class="spin"></div>';
-    Promise.all([
+    return Promise.all([
       load(mod),
       MODS[mod].needMotos ? loadMotos() : null,
       loadStaff(),

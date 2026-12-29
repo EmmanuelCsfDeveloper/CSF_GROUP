@@ -7,8 +7,12 @@ const RUTAS =
   );
 
 let errores;
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
   errores = [];
+  /* La ventana de alertas del día aparece sola y taparía los botones a mitad de la prueba */
+  await page.addInitScript(() =>
+    sessionStorage.setItem("csf_noon_super@example.test_2026-06-16", "1"),
+  );
   page.on("pageerror", (e) => errores.push(e.message));
   page.on("console", (m) => {
     if (m.type() === "error" && !/Failed to load resource/.test(m.text()))

@@ -1,7 +1,16 @@
 import { render } from "../../app/shell.js";
 import { T, tr } from "../../core/i18n.js";
 import { ic } from "../../core/icons.js";
-import { $, $$, errMsg, esc, num, sedeN, toast } from "../../core/utils.js";
+import {
+  $,
+  $$,
+  errMsg,
+  esc,
+  num,
+  sedeN,
+  toast,
+  unaVez,
+} from "../../core/utils.js";
 import { rcArts, rcHist, rcSaveUnit, rcUnits } from "./datos.js";
 import { modal } from "../../ui/modal.js";
 
@@ -69,7 +78,7 @@ function rcTransfer(preArt, preLoc, preIds) {
     };
   };
   draw();
-  $("[data-ok]", m).onclick = async () => {
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const to = from === "MED" ? "BOG" : "MED";
     const ids = $$("[data-tu]:checked", m).map((x) => x.dataset.tu);
     if (!ids.length)
@@ -101,7 +110,7 @@ function rcTransfer(preArt, preLoc, preIds) {
       `${ok} ${T("unidad(es) trasladada(s) a", "unit(s) moved to")} ${sedeN(to)}`,
     );
     render();
-  };
+  });
 }
 
 export { rcLoc, rcTransfer };

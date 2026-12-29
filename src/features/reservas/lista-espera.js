@@ -18,6 +18,7 @@ import {
   plateH,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { resConflictFlow } from "./cruces.js";
 import { RES_ACTIVE } from "./modulo.js";
@@ -245,7 +246,7 @@ function espLista(el, rs, sede) {
           foot: `<button class="btn" data-x>${T("Cancelar", "Cancel")}</button><button class="btn pri" data-ok>${T("Confirmar reserva", "Confirm booking")}</button>`,
         },
       );
-      $("[data-ok]", mm).onclick = async () => {
+      $("[data-ok]", mm).onclick = unaVez(async () => {
         const pl = (mm.querySelector("input[name=wm]:checked") || {}).value;
         const m = motoBy(pl);
         const nd = Object.assign({}, d, {
@@ -289,7 +290,7 @@ function espLista(el, rs, sede) {
         } catch (err) {
           toast(errMsg(err), 1);
         }
-      };
+      });
       return;
     }
   };

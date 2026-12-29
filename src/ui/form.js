@@ -1,4 +1,5 @@
 import { render } from "../app/shell.js";
+import { subirArchivo } from "../core/attachments.js";
 import { loadMotos, loadStaff, motoBy, saveRec } from "../core/data.js";
 import { L, T, tr } from "../core/i18n.js";
 import { ic } from "../core/icons.js";
@@ -171,11 +172,16 @@ async function openForm(mod, rec, opt = {}) {
   const privMod = mod + "_priv",
     hasPriv = M.fields.some((f) => f.priv) && lvl(privMod) >= 1;
   if (hasPriv && rec) {
-    const { data: pr } = await SB.from("records")
+    /* Si esto falla no se abre el formulario: los datos privados saldrían vacíos y al guardar
+       reemplazarían a los reales */
+    const { data: pr, error } = await SB.from("records")
       .select("*")
       .eq("module", privMod)
       .eq("ref", rec.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
+    if (error) throw error;
     if (pr) {
       privRec = pr;
       privData = pr.data;
@@ -329,6 +335,7 @@ async function openForm(mod, rec, opt = {}) {
     }
     const btn = $("[data-save]", m);
     btn.disabled = true;
+    let row = null;
     try {
       const pv = {};
       if (hasPriv)
@@ -348,7 +355,7 @@ async function openForm(mod, rec, opt = {}) {
         }
         if (r && typeof r === "object") d = r;
       }
-      const row = await saveRec(
+      row = await saveRec(
         mod,
         rec,
         d,
@@ -368,11 +375,10 @@ async function openForm(mod, rec, opt = {}) {
             .normalize("NFD")
             .replace(/[\u0300-\u036f]/g, "")
             .replace(/[^\w.\-]+/g, "_");
-          const { error: ue } = await SB.storage
-            .from("adjuntos")
-            .upload(`${mod}/${row.id}/${Date.now()}_${safe}`, f, {
-              upsert: false,
-            });
+          const ue = await subirArchivo(
+            `${mod}/${row.id}/${Date.now()}_${safe}`,
+            f,
+          );
           if (ue)
             toast(
               T(
@@ -414,8 +420,24 @@ async function openForm(mod, rec, opt = {}) {
       }
       computeAlerts();
     } catch (e) {
+      const msg = typeof e === "string" ? e : errMsg(e);
+      if (row) {
+        /* Ya se guardó: si el formulario siguiera abierto, reintentar lo duplicaría */
+        m.remove();
+        toast(
+          T(
+            "El registro SÍ se guardó, pero falló un paso posterior. Ábrelo y revísalo; no lo registres de nuevo: ",
+            "The record WAS saved, but a later step failed. Open and check it; do not add it again: ",
+          ) + msg,
+          1,
+        );
+        render();
+        return;
+      }
+      /* Solo si el servidor rechazó el guardado; con un corte de red pudo haber quedado */
+      if (m._deshacer && e && e.code) await m._deshacer();
       btn.disabled = false;
-      toast(typeof e === "string" ? e : errMsg(e), 1);
+      toast(msg, 1);
     }
   };
   return m;

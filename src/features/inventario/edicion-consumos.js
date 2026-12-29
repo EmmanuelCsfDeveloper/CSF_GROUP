@@ -15,6 +15,7 @@ import {
   sedeN,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { moneyInp } from "../control/vista.js";
 import { invLoad, invProd, setSnap, voidMv } from "./datos.js";
@@ -66,7 +67,7 @@ async function invMvEdit(id, motoRec) {
       motoProfile(motoRec);
     }
   };
-  $("[data-void]", m).onclick = async () => {
+  $("[data-void]", m).onclick = unaVez(async () => {
     if (
       !(await confirmBox(
         T(
@@ -83,8 +84,8 @@ async function invMvEdit(id, motoRec) {
     } catch (err) {
       toast(errMsg(err), 1);
     }
-  };
-  $("[data-ok]", m).onclick = async () => {
+  });
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const q = num($("[data-q]", m).value),
       fe = $("[data-fe]", m).value,
       note = $("[data-n]", m).value.trim(),
@@ -124,7 +125,16 @@ async function invMvEdit(id, motoRec) {
           })
           .select()
           .single();
-        if (e2) throw e2;
+        if (e2) {
+          S.inv.stale = true;
+          throw new Error(
+            errMsg(e2) +
+              T(
+                " — El consumo original ya se anuló: corrige y vuelve a guardar para no perderlo.",
+                " — The original was already voided: fix and save again so it is not lost.",
+              ),
+          );
+        }
         if (c != null && c !== "") await setSnap(nm.id, c, q);
       } else if (c != null && num(c) !== num(unit)) await setSnap(id, c, q);
       toast(T("Consumo actualizado", "Consumption updated"));
@@ -132,7 +142,7 @@ async function invMvEdit(id, motoRec) {
     } catch (err) {
       toast(errMsg(err), 1);
     }
-  };
+  });
 }
 
 export { invMvEdit };

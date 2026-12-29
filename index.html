@@ -140,5 +140,49 @@
       </main>
     </div>
     <div id="toasts"></div>
+    <div
+      id="arranque"
+      hidden
+      style="padding: 60px 20px; text-align: center; font: 16px sans-serif"
+    >
+      <p><b>La aplicación no pudo iniciar.</b></p>
+      <p>Revisa tu conexión a internet y vuelve a cargar la página.</p>
+      <button id="arranqueB" style="padding: 10px 18px; font: inherit">
+        Recargar
+      </button>
+    </div>
+    <script>
+      /* Si algún archivo no carga, el inicio de sesión nunca aparecería: pantalla en blanco. */
+      (function () {
+        var id = function (x) {
+          return document.getElementById(x);
+        };
+        var inicio = function () {
+          return ["login", "app"].some(function (x) {
+            return !id(x).classList.contains("hide");
+          });
+        };
+        var avisar = function () {
+          id("arranque").hidden = inicio();
+        };
+        id("arranqueB").onclick = function () {
+          location.reload();
+        };
+        addEventListener(
+          "error",
+          function (e) {
+            var t = e.target;
+            if (t === window || (t && t.tagName === "SCRIPT")) avisar();
+          },
+          true,
+        );
+        setTimeout(avisar, 15000);
+        var reloj = setInterval(function () {
+          if (!inicio()) return;
+          id("arranque").hidden = true;
+          clearInterval(reloj);
+        }, 500);
+      })();
+    </script>
   </body>
 </html>

@@ -12,6 +12,7 @@ import {
   num,
   sedeN,
   toast,
+  unaVez,
 } from "../../core/utils.js";
 import { invLoad, invProd, invStock } from "./datos.js";
 import { modal } from "../../ui/modal.js";
@@ -46,7 +47,7 @@ async function invFixStock(p, loc, done) {
       i.select();
     }
   }, 50);
-  $("[data-ok]", m).onclick = async () => {
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const rs = $("[data-rs]", m).value.trim();
     if (!rs)
       return toast(
@@ -68,6 +69,7 @@ async function invFixStock(p, loc, done) {
       );
     const btn = $("[data-ok]", m);
     btn.disabled = true;
+    let ok = 0;
     for (const o of ops) {
       const { error } = await SB.from("movements").insert({
         type: "ajuste",
@@ -81,15 +83,29 @@ async function invFixStock(p, loc, done) {
         },
       });
       if (error) {
-        btn.disabled = false;
-        return toast(errMsg(error), 1);
+        toast(errMsg(error), 1);
+        if (ok) {
+          /* Una sede ya quedó corregida: repetir desde aquí la ajustaría dos veces */
+          S.inv.stale = true;
+          m.remove();
+          toast(
+            T(
+              "Solo se corrigió una de las sedes. Revisa la existencia antes de repetir.",
+              "Only one location was corrected. Check stock before retrying.",
+            ),
+            1,
+          );
+          done && done();
+        } else btn.disabled = false;
+        return;
       }
+      ok++;
     }
     S.inv.stale = true;
     m.remove();
     toast(T("Existencia corregida", "Stock corrected"));
     done && done();
-  };
+  });
 }
 
 /* Efectos de carga (ver src/app/bootstrap.js: el orden importa). */

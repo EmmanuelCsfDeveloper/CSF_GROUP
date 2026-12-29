@@ -21,11 +21,12 @@ import { KIND } from "./vista.js";
 import { closeDrawer, drawer } from "../../ui/modal.js";
 
 async function invProductDetail(p, done) {
-  const { data: mv } = await SB.from("movements")
+  const { data: mv, error } = await SB.from("movements")
     .select("*")
     .eq("product_id", p.id)
     .order("at", { ascending: false })
     .limit(100);
+  if (error) throw error;
   const b = document.createElement("div");
   b.innerHTML = `<div class="kv"><div><label>${T("Código", "Code")}</label><span>${esc(p.code || p.id)}</span></div><div><label>${T("Tipo", "Type")}</label><span>${esc(KIND()[p.kind] || p.kind)}</span></div><div><label>${T("Categoría", "Category")}</label><span>${esc([p.cat, p.subcat].filter(Boolean).join(" / "))}</span></div><div><label>${T("Marca", "Brand")}</label><span>${esc(p.brand || "")}</span></div><div><label>Medellín</label><span><b style="font-size:16px">${invStock(p, "MED")}</b>${isSuper() ? ` <button class="btn sm ghost" data-fx="MED" style="padding:2px 6px">${ic("edit", 13)} ${T("Corregir", "Fix")}</button>` : ""}</span></div><div><label>Bogotá</label><span><b style="font-size:16px">${invStock(p, "BOG")}</b>${isSuper() ? ` <button class="btn sm ghost" data-fx="BOG" style="padding:2px 6px">${ic("edit", 13)} ${T("Corregir", "Fix")}</button>` : ""}</span></div><div><label>${T("Precio venta", "Sale price")}</label><span>${money(p.price)}</span></div>${can("viewCost") ? `<div><label>${T("Costo", "Cost")}</label><span>${S.inv.cost[p.id] != null ? money(S.inv.cost[p.id]) : "—"}</span></div>` : ""}<div><label>${T("Ubicación", "Location")}</label><span>${esc(
     Object.entries(p.ubicacion || {})

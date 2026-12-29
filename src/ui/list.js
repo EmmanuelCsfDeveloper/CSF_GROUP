@@ -23,7 +23,17 @@ import { openForm } from "./form.js";
 import { msIs, msOpt } from "./multi-select.js";
 
 /* ================= GENERIC LIST ================= */
+/* Un registro con datos dañados no debe impedir ver el resto del listado */
 function cellVal(c, r) {
+  try {
+    return cellHtml(c, r);
+  } catch (e) {
+    console.warn(e);
+    return "—";
+  }
+}
+
+function cellHtml(c, r) {
   const d = r.data;
   if (c.f) return c.f(r, d);
   const v = d[c.k];
@@ -306,6 +316,7 @@ function listView(mod, el, o = {}) {
       st.q = qi.value;
       rer();
       const n = $("[data-q]", el);
+      if (!n) return;
       n.focus();
       n.setSelectionRange(n.value.length, n.value.length);
     }, 250);

@@ -5,8 +5,30 @@ import { esc, toast, today } from "../../core/utils.js";
 import { CT_TERMINOS } from "./modulo.js";
 import { modal } from "../../ui/modal.js";
 
+/* Pagos cuyo ingreso ya se creó en esta sesión, por contrato. Si guardar el contrato falla después,
+   al reintentar se reutiliza ese ingreso en vez de cobrar dos veces. */
+const PAGOS_HECHOS = {};
+
+function pagoSuelto(row, p) {
+  const ct = (S.cache.contratos || []).find((x) => x.id === row.id) || row;
+  const enContrato = new Set((ct.data.pagos || []).map((x) => x.ingresoId));
+  return (PAGOS_HECHOS[row.id] || []).find(
+    (x) =>
+      !enContrato.has(x.ingresoId) &&
+      x.valor === p.valor &&
+      x.medio === p.medio &&
+      x.nota === (p.nota || "") &&
+      x.concepto === (p.concepto || "Alquiler") &&
+      (S.cache.ingresos || [{ id: x.ingresoId }]).some(
+        (i) => i.id === x.ingresoId,
+      ),
+  );
+}
+
 async function ctPago(row, p, silent) {
   const d = row.data;
+  const previo = pagoSuelto(row, p);
+  if (previo) return previo;
   const ing = await saveRec(
     "ingresos",
     null,
@@ -45,6 +67,7 @@ async function ctPago(row, p, silent) {
     por: S.me.email,
     at: new Date().toISOString(),
   };
+  (PAGOS_HECHOS[row.id] = PAGOS_HECHOS[row.id] || []).push(pg);
   if (!silent)
     toast(
       T("Pago registrado y cargado a Ventas e ingresos", "Payment recorded"),

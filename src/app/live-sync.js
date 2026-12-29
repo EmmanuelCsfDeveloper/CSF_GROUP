@@ -51,19 +51,37 @@ function liveApply(p) {
     old = p.old;
   const mod = (row && row.module) || (old && old.module);
   LIVE.seen = Date.now();
+  /* Al eliminar solo llega el id, sin el módulo */
+  if (!mod && p.eventType === "DELETE" && old && old.id) {
+    for (const k in S.cache)
+      if (
+        Array.isArray(S.cache[k]) &&
+        S.cache[k].some((x) => x.id === old.id)
+      ) {
+        S.cache[k] = S.cache[k].filter((x) => x.id !== old.id);
+        if (k === "motos") loadMotos(true);
+        liveQueue(k);
+      }
+    return;
+  }
+  /* Los registros muy grandes llegan sin su contenido: se piden completos */
+  if (row && mod && !row.data) {
+    if (S.cache[mod]) load(mod, true).then(() => liveQueue(mod));
+    return;
+  }
   if (mod) {
     if (S.cache[mod]) {
       if (p.eventType === "DELETE") {
         S.cache[mod] = S.cache[mod].filter((x) => x.id !== old.id);
       } else if (row) {
         const i = S.cache[mod].findIndex((x) => x.id === row.id);
-        if (i >= 0) S.cache[mod][i] = row;
-        else S.cache[mod].unshift(row);
+        if (i >= 0) {
+          /* Un aviso atrasado no debe pisar una versión más nueva */
+          const a = Date.parse(S.cache[mod][i].updated_at),
+            b = Date.parse(row.updated_at);
+          if (!(a > b)) S.cache[mod][i] = row;
+        } else S.cache[mod].unshift(row);
       }
-    } else if (p.eventType === "DELETE" && old && old.id) {
-      for (const k in S.cache)
-        if (Array.isArray(S.cache[k]))
-          S.cache[k] = S.cache[k].filter((x) => x.id !== old.id);
     }
     if (mod === "motos" || mod === "motos_priv") {
       loadMotos(true);
@@ -123,11 +141,14 @@ const liveFlush = debounce(() => {
 }, 500);
 
 function startRealtime() {
+  const previo = LIVE.ch;
+  LIVE.ch = null;
+  LIVE.ok = false;
   try {
-    if (LIVE.ch) SB.removeChannel(LIVE.ch);
+    if (previo) SB.removeChannel(previo);
   } catch (_) {}
   liveDot("sync");
-  LIVE.ch = SB.channel("csf-live-" + Math.random().toString(36).slice(2, 7))
+  const ch = SB.channel("csf-live-" + Math.random().toString(36).slice(2, 7))
     .on(
       "postgres_changes",
       { event: "*", schema: "public", table: "records" },
@@ -156,21 +177,24 @@ function startRealtime() {
       () => {
         loadCfg().then(() => liveQueue("*"));
       },
-    )
-    .subscribe((status) => {
-      if (status === "SUBSCRIBED") {
-        LIVE.ok = true;
-        LIVE.retry = 0;
-        liveDot("on");
-      } else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) {
-        LIVE.ok = false;
-        liveDot("off");
-        const w = Math.min(30000, 2000 * Math.pow(2, LIVE.retry++));
-        setTimeout(() => {
-          if (!LIVE.ok && S.me) startRealtime();
-        }, w);
-      }
-    });
+    );
+  LIVE.ch = ch;
+  ch.subscribe((status) => {
+    /* El cierre de un canal ya reemplazado no significa que se perdió la conexión */
+    if (LIVE.ch !== ch) return;
+    if (status === "SUBSCRIBED") {
+      LIVE.ok = true;
+      LIVE.retry = 0;
+      liveDot("on");
+    } else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) {
+      LIVE.ok = false;
+      liveDot("off");
+      const w = Math.min(30000, 2000 * Math.pow(2, LIVE.retry++));
+      setTimeout(() => {
+        if (LIVE.ch === ch && !LIVE.ok && S.me) startRealtime();
+      }, w);
+    }
+  });
 }
 
 /* Red de seguridad: si se pierde algún aviso en tiempo real, se detecta y se recarga solo */

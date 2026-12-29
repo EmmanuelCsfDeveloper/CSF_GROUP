@@ -1,7 +1,7 @@
 import { load } from "../../core/data.js";
 import { T } from "../../core/i18n.js";
 import { MODS } from "../../core/registro.js";
-import { $, fd, money, toast } from "../../core/utils.js";
+import { $, fd, money, toast, unaVez } from "../../core/utils.js";
 import { showDetail } from "../../ui/detail.js";
 import { closeDrawer } from "../../ui/modal.js";
 
@@ -20,14 +20,14 @@ function installReservasAlquilerDirecto() {
       el.appendChild(box);
       const b = $("[data-ving]", box);
       if (b)
-        b.onclick = async () => {
+        b.onclick = unaVez(async () => {
           const rows = await load("ingresos");
           const r = rows.find((x) => x.id === b.dataset.ving);
           if (r) {
             closeDrawer();
             setTimeout(() => showDetail("ingresos", r), 250);
           } else toast(T("No se encontró el ingreso", "Income not found"), 1);
-        };
+        });
     };
   })();
 }

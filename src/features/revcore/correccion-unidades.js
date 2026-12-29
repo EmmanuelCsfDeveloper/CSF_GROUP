@@ -14,6 +14,7 @@ import {
   num,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { rcArt, rcHist, rcLoad, rcSaveUnit, rcUnits } from "./datos.js";
 import { rcLoc } from "./traslados.js";
@@ -66,7 +67,7 @@ async function rcFixStock(artId, locSel) {
   };
   $("[data-nq]", m).addEventListener("input", upd);
   upd();
-  $("[data-ok]", m).onclick = async () => {
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const rs = $("[data-rs]", m).value.trim();
     if (!rs)
       return toast(
@@ -190,7 +191,7 @@ async function rcFixStock(artId, locSel) {
       btn.disabled = false;
       toast(errMsg(e), 1);
     }
-  };
+  });
 }
 
 export { rcFixStock };

@@ -20,6 +20,7 @@ import {
   pd,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { danoTotal } from "../../domain/estados.js";
 import { nextDue } from "../../domain/pagos.js";
@@ -51,13 +52,14 @@ const cycleKey = () => {
 
 async function loadAcks() {
   if (!S.me) return;
-  const { data } = await SB.from("records")
+  const { data, error } = await SB.from("records")
     .select("*")
     .eq("module", "ack")
     .eq("created_by", S.me.email)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(1000);
+  if (error) return;
   S.acks = {};
   for (const r of data || []) S.acks[r.data.key + "|" + r.data.cycle] = r;
 }
@@ -499,6 +501,9 @@ async function computeAlerts() {
       navA.classList.toggle("hide", !pend.length);
     }
     maybeNoonPopup(pend);
+  } catch (e) {
+    /* Corre cada minuto en segundo plano: un dato dañado no debe llenar la pantalla de avisos */
+    console.warn(e);
   } finally {
     _alertBusy = false;
   }
@@ -583,11 +588,11 @@ function showAlertsModal(noon) {
       al && al.go();
     }
   };
-  $("[data-all]", m).onclick = async () => {
+  $("[data-all]", m).onclick = unaVez(async () => {
     await ackAlert(S.alerts.filter((a) => a.sev !== "low").map((a) => a.key));
     m.remove();
     toast(T("Alertas confirmadas", "Alerts acknowledged"));
-  };
+  });
 }
 
 function viewAlertas(el) {

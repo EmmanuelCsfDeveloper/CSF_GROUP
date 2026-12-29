@@ -1,9 +1,9 @@
+import { subirOAvisar } from "../../core/attachments.js";
 import { render } from "../../app/shell.js";
 import { load, saveRec } from "../../core/data.js";
 import { T } from "../../core/i18n.js";
 import { ic } from "../../core/icons.js";
 import { S } from "../../core/state.js";
-import { SB } from "../../core/supabase.js";
 import {
   $,
   errMsg,
@@ -16,6 +16,7 @@ import {
   r2,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { SW_MON, swItem, swItemForm } from "./datos.js";
 import { swDocLines, swMatchItem, swParseInvoice } from "./lectura-facturas.js";
@@ -265,7 +266,8 @@ async function swCompra(rec) {
     });
     calc();
   }, 50);
-  $("[data-ok]", m).onclick = async () => {
+  let hecha = rec;
+  $("[data-ok]", m).onclick = unaVez(async () => {
     for (const tr of m.querySelectorAll(".swl[data-nuevo]")) {
       if (!num(tr.querySelector('[data-l="qty"]').value)) continue;
       const nm = (tr.querySelector(".cb-in").value || tr.dataset.nuevo).trim();
@@ -344,20 +346,27 @@ async function swCompra(rec) {
       total: r2(c.tv + c.adic),
     });
     try {
-      const crow = await saveRec("software", rec, nd, null, nd.factura || null);
+      const crow = await saveRec(
+        "software",
+        hecha,
+        nd,
+        null,
+        nd.factura || null,
+      );
+      hecha =
+        crow; /* si algo falla después, reintentar actualiza esta compra */
       if (m._invFile) {
-        try {
+        {
           const f = m._invFile;
           const safe = (f.name || "factura.pdf")
             .normalize("NFD")
             .replace(/[\u0300-\u036f]/g, "")
             .replace(/[^\w.\-]+/g, "_");
-          await SB.storage
-            .from("adjuntos")
-            .upload(`software/${crow.id}/${Date.now()}_${safe}`, f, {
-              upsert: false,
-            });
-        } catch (_) {}
+          if (
+            await subirOAvisar(`software/${crow.id}/${Date.now()}_${safe}`, f)
+          )
+            m._invFile = null;
+        }
       }
       for (const l of lineas) {
         const it = swItem(l.item);
@@ -395,7 +404,7 @@ async function swCompra(rec) {
     } catch (err) {
       toast(errMsg(err), 1);
     }
-  };
+  });
 }
 
 export { swCompra };

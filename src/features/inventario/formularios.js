@@ -14,6 +14,7 @@ import {
   plateN,
   sedeN,
   toast,
+  unaVez,
 } from "../../core/utils.js";
 import { invProd, invStock } from "./datos.js";
 import { KIND } from "./vista.js";
@@ -105,7 +106,7 @@ function invMoveForm(type, prod, done) {
   m.addEventListener("input", info);
   m.addEventListener("change", info);
   info();
-  $("[data-ok]", m).onclick = async () => {
+  $("[data-ok]", m).onclick = unaVez(async () => {
     const p = $("[data-p]", m).value;
     const data = { note: $("[data-note]", m).value };
     if (!p)
@@ -189,7 +190,7 @@ function invMoveForm(type, prod, done) {
     );
     S.inv.stale = true;
     done && done();
-  };
+  });
 }
 
 function invProductForm(p, done) {
@@ -281,11 +282,19 @@ function invProductForm(p, done) {
     if (error) return toast(errMsg(error), 1);
     const c = $("[data-cost]", m);
     if (c && c.value !== "") {
-      await SB.from("costs").upsert({
+      const { error: ec } = await SB.from("costs").upsert({
         product_id: id,
         cost: num(c.value),
         note: "",
       });
+      if (ec)
+        toast(
+          T(
+            "El artículo se guardó, pero el costo no: ",
+            "Item saved, but the cost was not: ",
+          ) + errMsg(ec),
+          1,
+        );
     }
     m.remove();
     toast(T("Guardado", "Saved"));
@@ -295,7 +304,7 @@ function invProductForm(p, done) {
   $("[data-ok]", m).onclick = () => save(false);
   const a = $("[data-arch]", m);
   if (a)
-    a.onclick = async () => {
+    a.onclick = unaVez(async () => {
       if (
         await confirmBox(
           T(
@@ -305,7 +314,7 @@ function invProductForm(p, done) {
         )
       )
         save(true);
-    };
+    });
 }
 
 export { invMoveForm, invProductForm };

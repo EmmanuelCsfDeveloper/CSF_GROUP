@@ -23,6 +23,7 @@ import {
   pd,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { diaHabilAntes } from "../../domain/festivos.js";
 import { computeAlerts } from "../alertas/index.js";
@@ -230,7 +231,7 @@ async function pgxBulk(ps, st, done) {
     body.querySelectorAll("[data-xv]").forEach((i) => (i.value = ""));
     tot();
   };
-  $("[data-xok]", m).onclick = async () => {
+  $("[data-xok]", m).onclick = unaVez(async () => {
     const due = $("[data-xd]", m).value;
     if (!due) return toast(T("Elige la fecha de pago", "Pick a date"), 1);
     const nota = $("[data-xn]", m).value.trim();
@@ -284,7 +285,7 @@ async function pgxBulk(ps, st, done) {
     st.e = "ext";
     computeAlerts();
     done();
-  };
+  });
 }
 
 async function pgxEdit(r, x, paidInfo, done) {
@@ -727,7 +728,7 @@ async function viewPagos(el) {
           foot: `<button class="btn" data-x>${T("Cancelar", "Cancel")}</button><button class="btn pri" data-ok>${T("Marcar como pagado", "Mark as paid")}</button>`,
         },
       );
-      $("[data-ok]", mm).onclick = async () => {
+      $("[data-ok]", mm).onclick = unaVez(async () => {
         const f = $("[data-f]", mm).value || today(),
           n = $("[data-n]", mm).value;
         $("[data-ok]", mm).disabled = true;
@@ -746,7 +747,7 @@ async function viewPagos(el) {
         );
         re();
         computeAlerts();
-      };
+      });
       return;
     }
     if (e.target.closest("[data-bunpay]")) {

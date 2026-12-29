@@ -14,6 +14,7 @@ import {
   num,
   toast,
   today,
+  unaVez,
 } from "../../core/utils.js";
 import { ctFicha } from "./ficha.js";
 import {
@@ -140,7 +141,8 @@ async function ctDevolucion(id) {
   };
   m.addEventListener("input", upd);
   upd();
-  $("[data-ok]", m).onclick = async () => {
+  let danoHecho = null;
+  $("[data-ok]", m).onclick = unaVez(async () => {
     if (!g("kmEntrada"))
       return toast(T("Registra el kilometraje de entrada", "Enter km in"), 1);
     if (
@@ -217,13 +219,21 @@ async function ctDevolucion(id) {
             }),
             dp.sede,
             dp.ref,
-          ).catch(() => {});
+          ).catch((e) =>
+            toast(
+              T(
+                "El depósito no se actualizó; corrígelo en Depósitos: ",
+                "The deposit was not updated; fix it in Deposits: ",
+              ) + errMsg(e),
+              1,
+            ),
+          );
       }
       const conValor = dn.filter((x) => num(x.valor));
       if (conValor.length) {
         const dr = await saveRec(
           "danos",
-          null,
+          danoHecho,
           {
             responsable: d.cliente,
             tipoResp: "Cliente / arrendatario",
@@ -250,37 +260,51 @@ async function ctDevolucion(id) {
           toast(errMsg(err), 1);
           return null;
         });
-        if (dr) nd.danoId = dr.id;
+        if (dr) nd.danoId = (danoHecho = dr).id;
       }
       await saveRec("contratos", r, nd, r.sede, r.ref);
-      await ctUpload(id, "entrada", fotos);
-      await load("reservas");
-      const rr = (S.cache.reservas || []).find((z) => z.id === d.reservaId);
-      if (rr)
-        await saveRec(
-          "reservas",
-          rr,
-          Object.assign({}, rr.data, {
-            estado: "Finalizada",
-            fDev: g("fEntrada") < rr.data.fRec ? rr.data.fDev : g("fEntrada"),
-            hDev: g("hEntrada"),
-            recibidaAt: new Date().toISOString(),
-            recibidaPor: S.me.email,
-            kmRetorno: num(g("kmEntrada")) || rr.data.kmRetorno || "",
-          }),
-          rr.sede,
-          rr.ref,
-        );
-      if (lvl("motos") >= 2) {
-        const mo = (await load("motos")).find((x) => x.data.placa === d.placa);
-        if (mo && num(g("kmEntrada")) > num(mo.data.km))
+      /* El contrato ya está cerrado: un fallo de aquí en adelante se avisa, pero no se repite el
+         cierre (repetirlo duplicaría el pago) */
+      try {
+        await ctUpload(id, "entrada", fotos);
+        await load("reservas");
+        const rr = (S.cache.reservas || []).find((z) => z.id === d.reservaId);
+        if (rr)
           await saveRec(
-            "motos",
-            mo,
-            Object.assign({}, mo.data, { km: num(g("kmEntrada")) }),
-            mo.sede,
-            mo.ref,
-          ).catch(() => {});
+            "reservas",
+            rr,
+            Object.assign({}, rr.data, {
+              estado: "Finalizada",
+              fDev: g("fEntrada") < rr.data.fRec ? rr.data.fDev : g("fEntrada"),
+              hDev: g("hEntrada"),
+              recibidaAt: new Date().toISOString(),
+              recibidaPor: S.me.email,
+              kmRetorno: num(g("kmEntrada")) || rr.data.kmRetorno || "",
+            }),
+            rr.sede,
+            rr.ref,
+          );
+        if (lvl("motos") >= 2) {
+          const mo = (await load("motos")).find(
+            (x) => x.data.placa === d.placa,
+          );
+          if (mo && num(g("kmEntrada")) > num(mo.data.km))
+            await saveRec(
+              "motos",
+              mo,
+              Object.assign({}, mo.data, { km: num(g("kmEntrada")) }),
+              mo.sede,
+              mo.ref,
+            ).catch(() => {});
+        }
+      } catch (e) {
+        toast(
+          T(
+            "El contrato se cerró, pero la reserva no se actualizó; finalízala en Reservas: ",
+            "Contract closed, but the booking was not updated; finish it in Bookings: ",
+          ) + errMsg(e),
+          1,
+        );
       }
       m.remove();
       const t = ctTot(nd);
@@ -302,7 +326,7 @@ async function ctDevolucion(id) {
       btn.textContent = T("Cerrar contrato", "Close contract");
       toast(errMsg(err), 1);
     }
-  };
+  });
 }
 
 export { ctDevolucion };

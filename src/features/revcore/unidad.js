@@ -292,19 +292,24 @@ async function rcUnit(id) {
         if (r.co != null && canCost() && num(r.co) !== rcCost(u)) {
           const p = S.rcPriv[u.id];
           try {
-            if (p)
-              await SB.from("records")
-                .update({
-                  data: Object.assign({}, p.data, { costo: num(r.co) }),
-                })
-                .eq("id", p.id);
-            else
-              await SB.from("records").insert({
-                module: "revcore_priv",
-                ref: u.id,
-                data: { costo: num(r.co) },
-              });
-          } catch (_) {}
+            const { error } = p
+              ? await SB.from("records")
+                  .update({
+                    data: Object.assign({}, p.data, { costo: num(r.co) }),
+                  })
+                  .eq("id", p.id)
+              : await SB.from("records").insert({
+                  module: "revcore_priv",
+                  ref: u.id,
+                  data: { costo: num(r.co) },
+                });
+            if (error) throw error;
+          } catch (e) {
+            toast(
+              T("El costo no se guardó: ", "Cost was not saved: ") + errMsg(e),
+              1,
+            );
+          }
         }
         return done(nd);
       }

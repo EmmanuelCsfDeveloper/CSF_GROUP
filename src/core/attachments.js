@@ -10,8 +10,42 @@ async function listFiles(path) {
     limit: 200,
     sortBy: { column: "created_at", order: "desc" },
   });
-  if (error) return [];
+  if (error) return Object.assign([], { error });
   return (data || []).filter((f) => f.name && f.id);
+}
+
+/* Sube un archivo; reintenta una vez si se cortó la red. Devuelve el error, o null si quedó. */
+async function subirArchivo(path, file) {
+  const subir = async () => {
+    try {
+      const { error } = await SB.storage
+        .from("adjuntos")
+        .upload(path, file, { upsert: false });
+      return error || null;
+    } catch (e) {
+      return e;
+    }
+  };
+  const e1 = await subir();
+  if (!e1 || !/fetch|network|load failed/i.test(e1.message || "")) return e1;
+  await new Promise((r) => setTimeout(r, 1500));
+  const e2 = await subir();
+  /* El primer intento sí había llegado */
+  return e2 && /already exists/i.test(e2.message || "") ? null : e2;
+}
+
+/* Para archivos que acompañan a un registro ya guardado: si no suben, hay que decirlo. */
+async function subirOAvisar(path, file) {
+  const error = await subirArchivo(path, file);
+  if (error)
+    toast(
+      T(
+        "No se pudo subir un archivo (foto, firma o documento). Ábrelo y adjúntalo de nuevo: ",
+        "A file (photo, signature or document) could not be uploaded. Attach it again: ",
+      ) + errMsg(error),
+      1,
+    );
+  return !error;
 }
 
 async function signed(path) {
@@ -26,6 +60,11 @@ const isImg = (n) => /\.(png|jpe?g|webp|gif|heic)$/i.test(n);
 async function renderFiles(el, path, opts = {}) {
   el.innerHTML = '<div class="spin" style="margin:10px auto"></div>';
   const files = await listFiles(path);
+  if (files.error) {
+    el.innerHTML = `<p class="r small" style="margin:0 0 8px">${T("No se pudieron cargar los adjuntos.", "Attachments could not be loaded.")} <button class="btn sm">${T("Reintentar", "Retry")}</button></p>`;
+    $("button", el).onclick = () => renderFiles(el, path, opts);
+    return;
+  }
   const canUp = opts.canUpload !== false;
   let h = '<div class="gal">';
   for (const f of files) {
@@ -50,8 +89,19 @@ async function renderFiles(el, path, opts = {}) {
   el.onclick = async (e) => {
     const o = e.target.closest("[data-open]");
     if (o) {
-      const u = await signed(o.dataset.open);
-      if (u) window.open(u, "_blank");
+      /* La ventana se abre antes de esperar: si no, Safari y el celular la bloquean */
+      const w = window.open("", "_blank");
+      const u = await signed(o.dataset.open).catch(() => null);
+      if (!u) {
+        if (w) w.close();
+        toast(
+          T("No se pudo abrir el archivo", "The file could not be opened"),
+          1,
+        );
+      } else if (w) {
+        w.opener = null;
+        w.location.href = u;
+      } else location.href = u;
       return;
     }
     const d = e.target.closest("[data-del]");
@@ -71,22 +121,20 @@ async function renderFiles(el, path, opts = {}) {
       const fs = [...inp.files];
       if (!fs.length) return;
       toast(T("Subiendo…", "Uploading…"));
+      let ok = 0;
       for (const f of fs) {
         const safe = f.name
           .normalize("NFD")
           .replace(/[\u0300-\u036f]/g, "")
           .replace(/[^\w.\-]+/g, "_");
-        const { error } = await SB.storage
-          .from("adjuntos")
-          .upload(`${path}/${Date.now()}_${safe}`, f, { upsert: false });
-        if (error) {
-          toast(errMsg(error), 1);
-        }
+        const error = await subirArchivo(`${path}/${Date.now()}_${safe}`, f);
+        if (error) toast(f.name + ": " + errMsg(error), 1);
+        else ok++;
       }
-      toast(T("Archivos guardados", "Files saved"));
+      if (ok) toast(T("Archivos guardados", "Files saved"));
       renderFiles(el, path, opts);
       if (opts.onChange) opts.onChange();
     };
 }
 
-export { listFiles, signed, isImg, renderFiles };
+export { listFiles, signed, isImg, renderFiles, subirArchivo, subirOAvisar };

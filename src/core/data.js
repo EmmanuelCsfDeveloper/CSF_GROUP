@@ -60,10 +60,12 @@ async function load(mod, force) {
     .then((r) => {
       S.cache[mod] = r;
       delete S.loading[mod];
+      delete S.loadErr[mod];
       return r;
     })
     .catch((e) => {
       delete S.loading[mod];
+      S.loadErr[mod] = e;
       toast(
         T(
           "No se pudo cargar la información de esta sección. Revisa tu conexión y vuelve a intentarlo.",
@@ -74,9 +76,17 @@ async function load(mod, force) {
           ")",
         1,
       );
-      return [];
+      return S.cache[mod] || [];
     });
   return S.loading[mod];
+}
+
+/* Igual que load(mod, true), pero falla si no se pudo leer. Para procesos que comparan contra lo
+   existente: con una lista vacía por error, importarían todo repetido. */
+async function loadOrThrow(mod) {
+  const r = await load(mod, true);
+  if (S.loadErr[mod]) throw S.loadErr[mod];
+  return r;
 }
 
 const bySede = (rows) =>
@@ -129,7 +139,7 @@ async function loadMotos(force) {
   const { data, error } = await SB.rpc("motos_basic");
   if (error) {
     toast(errMsg(error), 1);
-    return [];
+    return S.motos;
   }
   S.motos = (data || []).sort(
     (a, b) =>
@@ -151,7 +161,8 @@ async function loadMotos(force) {
 const motoBy = (p) => S.motos.find((m) => m.placa === plateN(p));
 
 async function loadStaff() {
-  const { data } = await SB.rpc("staff_basic");
+  const { data, error } = await SB.rpc("staff_basic");
+  if (error) return S.staff;
   S.staff = data || [];
   return S.staff;
 }
@@ -167,15 +178,25 @@ const staffName = (e) => {
 };
 
 async function loadCfg() {
-  const { data } = await SB.from("config")
+  const { data, error } = await SB.from("config")
     .select("*")
     .eq("id", "erp")
     .maybeSingle();
+  if (error) return S.cfg;
   S.cfg = (data && data.data) || {};
+  S.cfgOk = true;
   return S.cfg;
 }
 
 async function saveCfg() {
+  /* Guardar sin haber leído la configuración actual la reemplazaría por una vacía */
+  if (!S.cfgOk)
+    throw new Error(
+      T(
+        "La configuración actual no se pudo cargar, así que no se guardó nada. Recarga la página e inténtalo de nuevo.",
+        "Current settings could not be loaded, so nothing was saved. Reload and try again.",
+      ),
+    );
   const { error } = await SB.from("config").upsert({
     id: "erp",
     data: S.cfg,
@@ -203,6 +224,7 @@ function setSaveRec(fn) {
 export {
   fetchAll,
   load,
+  loadOrThrow,
   bySede,
   saveRec,
   delRec,
