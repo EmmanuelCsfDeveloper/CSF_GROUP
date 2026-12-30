@@ -29,6 +29,7 @@ import {
 } from "../../core/utils.js";
 import { agrupar } from "../alertas/agrupar.js";
 import { computeAlerts } from "../alertas/index.js";
+import { mostrarDia } from "../reservas/calendario.js";
 import { motoProfile } from "../motos/hoja-de-vida.js";
 import { showDetail } from "../../ui/detail.js";
 import { openForm } from "../../ui/form.js";
@@ -36,7 +37,7 @@ import estilos from "../../styles/tareas-vista.css?inline";
 
 /* ================= CALENDARIO ================= */
 /* Tareas que caben en un día del mes y en una hora de la semana */
-const EN_MES = 3;
+const EN_MES = 4;
 const EN_HORA = 5;
 
 const CLASES = () => ({
@@ -107,7 +108,7 @@ function cuadricula(st, a, b, tareas, venc) {
     const t = tareas[ds] || [],
       v = (venc[ds] || []).length;
     const caben = t.length > EN_MES ? EN_MES - 1 : EN_MES;
-    h += `<div class="ca-d${clasesDia(ds, st)}${st.mode === "mes" && ds.slice(0, 7) !== mes ? " out" : ""}"><button type="button" class="ca-n" data-day="${ds}" tabindex="${ds === st.day ? 0 : -1}" ${ds === st.day ? 'aria-current="date"' : ""} aria-label="${esc(fdl(ds))}: ${nTareas(t.length)}, ${nVenc(v)}"><b>${pd(ds).getDate()}</b></button>${t
+    h += `<div class="ca-d${clasesDia(ds, st)}${st.mode === "mes" && ds.slice(0, 7) !== mes ? " out" : ""}"><button type="button" class="ca-n" data-day="${ds}" tabindex="${ds === st.day ? 0 : -1}" ${ds === st.day ? 'aria-current="date"' : ""} aria-label="${esc(fdl(ds))}: ${nTareas(t.length)}, ${nVenc(v)}"><b>${pd(ds).getDate()}</b></button>${placaVenc(v, ds)}${t
       .slice(0, caben)
       .map(
         (o) =>
@@ -115,7 +116,7 @@ function cuadricula(st, a, b, tareas, venc) {
       )
       .join(
         "",
-      )}${t.length > caben ? `<span class="ca-mas">+${fmtN(t.length - caben)} ${T("tareas", "tasks")}</span>` : ""}${placaVenc(v, ds)}</div>`;
+      )}${t.length > caben ? `<span class="ca-mas">+${fmtN(t.length - caben)} ${T("tareas", "tasks")}</span>` : ""}</div>`;
   }
   return h + "</div></div>";
 }
@@ -280,6 +281,8 @@ async function viewTareas(el) {
       .join("");
     const cu = $("[data-cu]", raiz);
     cu.className = `ca-cu ${st.mode}`;
+    /* En pantallas altas las semanas se reparten el espacio que sobra */
+    cu.style.setProperty("--filas", Math.ceil((pd(b) - pd(a)) / 6048e5));
     const panel = `<section class="ca-p">${agenda(st, tD, vD)}</section>`;
     cu.innerHTML =
       st.mode === "dia"
@@ -334,6 +337,7 @@ async function viewTareas(el) {
     else if ((v = de("day"))) {
       ir(v);
       $(`[data-day="${v}"]`, raiz).focus({ preventScroll: true });
+      mostrarDia($(".ca-p", raiz));
     }
   };
   el.onkeydown = (e) => {

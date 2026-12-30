@@ -58,7 +58,7 @@ test("el mes muestra las tareas y la agenda sigue al día elegido", async ({
   await expect(agenda(page)).toContainText("Hoy, miércoles");
   await expect(agenda(page).locator(".ca-t")).toHaveCount(2);
 
-  await expect(dia(page, "2026-06-24")).toContainText("+4 tareas");
+  await expect(dia(page, "2026-06-24")).toContainText("+3 tareas");
   await page.click('[data-day="2026-06-24"]');
   await expect(agenda(page).locator(".ca-t")).toHaveCount(6);
 
@@ -72,6 +72,29 @@ test("el mes muestra las tareas y la agenda sigue al día elegido", async ({
   await page.click('[data-nv="0"]');
   await page.click('.ca-d [data-ev]:has-text("Comité")');
   await expect(page.locator(".drawer")).toContainText("Comité");
+});
+
+test("el mes es alto, con la agenda al lado y sin colores fuertes en las tareas", async ({
+  page,
+}) => {
+  await abrir(page);
+  await expect(dia(page, "2026-06-17").locator(".ca-e.re")).toHaveCSS(
+    "background-color",
+    "rgb(255, 255, 255)",
+  );
+  const { alto, sobra } = await page.locator("[data-cu]").evaluate((cu) => {
+    const [m, ag] = [...cu.children].map((x) => x.getBoundingClientRect());
+    return {
+      alto: cu.querySelector(".ca-d").offsetHeight,
+      sobra: ag.left - m.right,
+    };
+  });
+  expect(alto).toBeGreaterThanOrEqual(130);
+  expect(sobra).toBeGreaterThanOrEqual(0);
+
+  await page.click('[data-day="2026-06-19"]');
+  await expect(agenda(page)).toContainText("Lavar motos");
+  await expect(agenda(page).locator("header")).toBeInViewport();
 });
 
 test("los vencimientos se resumen por día y se abren desde la agenda", async ({
@@ -156,6 +179,12 @@ test("en el celular el mes cabe a lo ancho y la agenda queda debajo", async ({
   expect(
     await page.locator("#view").evaluate((v) => v.scrollWidth - v.clientWidth),
   ).toBe(0);
+  const cortados = await page.locator("[data-md]").evaluateAll((L) => {
+    const seg = L[0].parentElement.getBoundingClientRect();
+    return L.filter((b) => b.getBoundingClientRect().right > seg.right + 1)
+      .length;
+  });
+  expect(cortados).toBe(0);
   await page.click('[data-md="semana"]');
   await expect(page.locator(".ca-d")).toHaveCount(7);
   await page.click('[data-day="2026-06-19"]');

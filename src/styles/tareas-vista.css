@@ -1,6 +1,8 @@
-/* ---------- Calendario de tareas (viaja con src/features/tareas/vista.js) ---------- */
+/* ---------- Calendario de tareas (viaja con src/features/tareas/vista.js) ----------
+   Fondo blanco y grises suaves: el rojo solo marca hoy y la prioridad alta. */
 .ca {
-  --placa: #ffd200;
+  --suave: #f4f4f6;
+  --borde: #d3d3d9;
 }
 :where(.ca-h, .ca-cu) button {
   cursor: pointer;
@@ -73,15 +75,18 @@
   padding: 6px 9px;
   border: 0;
   border-radius: var(--rs);
-  background: #232326;
+  background: none;
   font-size: 13px;
   white-space: nowrap;
 }
 .ca-f button:hover {
-  background: #343438;
+  background: #2b2b2e;
+}
+.ca-f button b {
+  font-weight: 400;
+  color: #b5b5bb;
 }
 .ca-f [aria-pressed="false"] {
-  background: none;
   color: #a5a5ab;
   text-decoration: line-through;
 }
@@ -90,26 +95,22 @@
 }
 .ca-f i {
   width: 11px;
-  height: 13px;
-  transform: skewX(-24deg);
+  height: 11px;
   border: 1.5px solid transparent;
+  border-radius: 3px;
 }
 .ca-f .ta {
   background: #c9c9ce;
 }
 .ca-f .re {
-  background: #000;
-  border-color: #fff;
+  border-color: #c9c9ce;
 }
-.ca-f .ac {
-  border: 1.5px dashed #fff;
-}
-.ca-f .ve {
-  background: var(--placa);
+.ca-f :is(.ac, .ve) {
+  display: none;
 }
 .ca-cu.mes {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 312px;
+  grid-template-columns: minmax(0, 1fr) 290px;
   gap: 12px;
   align-items: start;
 }
@@ -147,17 +148,12 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
-  min-height: 116px;
-  padding: 3px 4px 5px;
+  min-height: clamp(132px, calc((100vh - 225px) / var(--filas, 5)), 180px);
+  padding: 4px 5px 6px;
   background: #fff;
   container-type: inline-size;
-}
-.ca-d.fin,
-.ca-c.fin,
-.ca-sd.fin {
-  background: #f8f8f9;
 }
 .ca-n {
   align-self: flex-start;
@@ -175,7 +171,7 @@
   background: rgba(0, 0, 0, 0.035);
 }
 .ca-d.sel > .ca-n::after {
-  box-shadow: inset 0 0 0 2px var(--black);
+  box-shadow: inset 0 0 0 1.5px var(--black);
 }
 .ca-n:focus-visible {
   outline: 0;
@@ -198,8 +194,8 @@
   opacity: 0.55;
 }
 .ca-d.hoy .ca-n b {
-  margin: -3px 0 3px -4px;
-  padding: 0 16px 0 8px;
+  margin: -4px 0 4px -5px;
+  padding: 0 16px 0 9px;
   background: var(--red);
   color: #fff;
   clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 100%, 0 100%);
@@ -209,12 +205,12 @@
   z-index: 1;
   display: block;
   width: 100%;
-  height: 20px;
-  padding: 0 5px;
+  height: 21px;
+  padding: 0 6px;
   border: 1px solid transparent;
-  border-radius: 3px;
-  font-size: 12px;
-  line-height: 18px;
+  border-radius: 4px;
+  font-size: 12.5px;
+  line-height: 19px;
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
@@ -231,18 +227,17 @@
   }
 }
 .ca-e.ta {
-  background: #ececef;
+  background: var(--suave);
 }
 .ca-e.re {
-  background: var(--black);
-  color: #fff;
-}
-.ca-e.ac {
-  border: 1px dashed #8a8a90;
+  border-color: var(--borde);
   background: #fff;
 }
+.ca-e.ac {
+  background: none;
+}
 .ca-e.alta {
-  border-left: 4px solid var(--red);
+  border-left: 2px solid var(--red);
 }
 .ca-e.ya {
   background: none;
@@ -251,32 +246,27 @@
   text-decoration: line-through;
 }
 .ca-e:hover {
-  box-shadow: 0 0 0 1.5px var(--black);
+  background: #e6e6ea;
 }
 .ca-mas {
-  padding: 0 5px;
+  padding: 0 7px;
   font-size: 12px;
-  font-weight: 600;
-  color: var(--g7);
+  color: var(--g5);
 }
-/* Vencimientos: una placa con el total en vez de un renglón por cada uno */
+/* Vencimientos: solo el total, al lado del número del día */
 .ca-v {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: auto;
-  padding-left: 3px;
   font-size: 12px;
-  color: var(--g7);
+  color: var(--g5);
+}
+.ca-d .ca-v {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  line-height: 24px;
 }
 .ca-v b {
-  min-width: 24px;
-  padding: 0 6px;
-  background: var(--placa);
-  color: #000;
-  font: 700 14px/17px var(--fd);
-  text-align: center;
-  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  margin-right: 3px;
+  font-weight: 600;
 }
 .ca-v small {
   font-size: inherit;
@@ -368,7 +358,7 @@
   width: 17px;
   height: 17px;
   margin: 1px 0 0;
-  accent-color: var(--red);
+  accent-color: var(--black);
   cursor: pointer;
 }
 .ca-t button {
@@ -400,22 +390,17 @@
   opacity: 0.78;
 }
 .ca-t.ta {
-  background: #ececef;
+  background: var(--suave);
 }
 .ca-t.re {
-  background: var(--black);
-  color: #fff;
-}
-.ca-t.ac {
-  border: 1px dashed #8a8a90;
-  background: #fff;
+  border-color: var(--borde);
 }
 .ca-t.alta {
-  border-left: 4px solid var(--red);
+  border-left: 2px solid var(--red);
 }
 .ca-t.ya {
   background: none;
-  border-color: var(--line);
+  border-color: transparent;
   color: var(--g5);
 }
 .ca-t.ya button b {
@@ -494,7 +479,6 @@
 }
 .ca-ve details {
   border-radius: 5px;
-  background: #fafafa;
 }
 .ca-ve summary {
   display: flex;
@@ -522,12 +506,8 @@
   flex: 1;
 }
 .ca-ve summary b {
-  min-width: 26px;
-  padding: 0 7px;
-  background: var(--placa);
-  font: 700 15px/19px var(--fd);
-  text-align: center;
-  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  font-weight: 600;
+  color: var(--g5);
 }
 .ca-ve details button {
   display: flex;
@@ -578,7 +558,7 @@
 }
 @media (min-width: 761px) and (max-width: 1100px) {
   .ca-cu.mes {
-    grid-template-columns: minmax(0, 1fr) 286px;
+    grid-template-columns: minmax(0, 1fr) 260px;
   }
 }
 
@@ -645,19 +625,18 @@
     clip-path: none;
   }
   .ca-e {
-    width: 9px;
-    height: 11px;
+    width: 7px;
+    height: 7px;
     padding: 0;
-    border-radius: 0;
+    border-radius: 50%;
     font-size: 0;
-    transform: skewX(-20deg);
     pointer-events: none;
   }
   .ca-e.ta {
     background: #b4b4ba;
   }
-  .ca-e.ac {
-    border-color: #555;
+  .ca-e:is(.re, .ac) {
+    border: 1px solid #8a8a90;
   }
   .ca-e.alta {
     border: 0;
@@ -670,13 +649,15 @@
   .ca-v small {
     display: none;
   }
-  .ca-v {
+  .ca-d .ca-v {
+    position: static;
+    order: 1;
     flex-basis: 100%;
-    justify-content: center;
-    padding: 0;
+    line-height: 14px;
+    text-align: center;
   }
   .ca-v b {
-    font-size: 13px;
-    line-height: 15px;
+    margin: 0;
+    font-weight: 400;
   }
 }
